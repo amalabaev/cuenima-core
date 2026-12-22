@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import math
 import re
 
-from ._plan import FRAME_RATE, _DIRECTIONS, _pivot_offset
+from ._plan import FRAME_RATE, _DIRECTIONS, _pivot_offset, _reaction
 
 # One shared punctuation model, unchanged from the 178 development events.
 _PAUSE=(
@@ -94,14 +94,16 @@ class _Progress:
             self.age += 1
             if self.trace.passage_s is None:
                 self.trace.passage_s = round(step / FRAME_RATE, 3)
-        strength = self.plan.intensity / 100 * math.exp(-0.11 * max(0, step - 157))
+        fade = math.exp(-0.11 * max(0, step - 157))
+        strength = self.plan.intensity / 100 * fade
+        response = _reaction(self.plan.intensity, self.plan.reaction_intensity, u) / 100 * fade
         initial = strength * _DIRECTIONS[self.plan.start][1] * (1 - u) * 0.982 ** max(0, step - 1)
         if self.plan._accent:
             if not 0 <= step < len(self.plan._accent):
                 raise RuntimeError("Accent frame limit exceeded.")
             initial *= self.plan._accent[step]
         return (initial,
-                strength * _DIRECTIONS[self.plan.end][1] * u * 0.983 ** max(0, self.age - 2))
+                response * _DIRECTIONS[self.plan.end][1] * u * 0.983 ** max(0, self.age - 2))
 
 
 class _Observer:

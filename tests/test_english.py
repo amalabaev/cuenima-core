@@ -62,7 +62,7 @@ class BilingualPlan(unittest.TestCase):
     def test_matched_comparison_preserves_language(self):
         api = Mock()
         cue = Plan(TEXT, "secret", "fear", language="en", pivot="Hide")
-        with patch("examples.qwen_local.steer", side_effect=lambda *a, **k: nullcontext()):
+        with patch("cuenima_core._render.steer", side_effect=lambda *a, **k: nullcontext()):
             compare(api, object(), cue, reset_seed=lambda s: None)
         calls = api.generate_voice_clone.call_args_list
         self.assertEqual(len(calls), 2)

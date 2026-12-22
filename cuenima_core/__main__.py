@@ -21,6 +21,7 @@ def main(argv=None):
     parser.add_argument("--start", choices=directions, default="secret")
     parser.add_argument("--end", choices=directions, default="peur")
     parser.add_argument("--intensity", type=float, default=60.0)
+    parser.add_argument("--reaction-intensity", type=float, help="Final embarrassment dose for English irony.")
     where = parser.add_mutually_exclusive_group()
     where.add_argument("--pivot")
     where.add_argument("--center", type=float)
@@ -30,7 +31,7 @@ def main(argv=None):
         example = "Shh, she's coming. Hide the cake!" if args.language == "en" else "Chut, elle arrive. Cache le gâteau !"
         plan = Plan(example if args.text is None else args.text, args.start, args.end,
                     language=args.language, bank=args.bank, intensity=args.intensity, pivot=args.pivot,
-                    center=args.center, accent=args.accent)
+                    center=args.center, accent=args.accent, reaction_intensity=args.reaction_intensity)
         center = plan.switch_s if plan.switch_s is not None else plan.duration_s / 2
         indices = sorted({0, 1, round(center * FRAME_RATE), round(plan.duration_s * FRAME_RATE), FRAMES - 1})
         samples = [{"step": i, "layer_14_norm": round(math.hypot(*plan.vector(14, i)), 7)} for i in indices]
@@ -44,7 +45,10 @@ def main(argv=None):
     print(plan.text)
     labels = {value: key for key, value in ENGLISH_DIRECTIONS.items()} if plan.language == "en" else {}
     start, end = labels.get(plan.start, plan.start), labels.get(plan.end, plan.end)
-    print(f"{start} → {end}   {plan.intensity:g}%   estimated {plan.duration_s:.3f} s")
+    level = f"{plan.intensity:g}%"
+    if plan.reaction_intensity is not None:
+        level += f" → {plan.reaction_intensity:g}%"
+    print(f"{start} → {end}   {level}   estimated {plan.duration_s:.3f} s")
     if plan.switch_s is not None:
         print(f"Estimated switch at {plan.switch_s:.3f} s")
     print("step    seconds     start       end     layer 14 norm")

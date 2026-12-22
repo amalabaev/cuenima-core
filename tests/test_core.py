@@ -223,6 +223,34 @@ class Decoder(unittest.TestCase):
             with steer(object(), example()):
                 self.fail()
 
+
+    def test_reserved_talker_rejects_nested_and_parallel_calls(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from cuenima_core._qwen import _reserve
+        other = SimpleNamespace(model=SimpleNamespace(talker=object()))
+        same = SimpleNamespace(model=SimpleNamespace(talker=self.api.model.talker))
+
+        def use(api):
+            with steer(api, Plan("Salut.")) as t:
+                return t.mode
+
+        with _reserve(self.api):
+            self.assertEqual(use(same), "inactive")
+            with self.assertRaisesRegex(RuntimeError, "active plan"):
+                with _reserve(same):
+                    self.fail()
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                with self.assertRaisesRegex(RuntimeError, "active plan"):
+                    pool.submit(use, same).result(timeout=5)
+                self.assertEqual(pool.submit(use, other).result(timeout=5), "inactive")
+        with steer(self.api, Plan("Salut.")):
+            with self.assertRaisesRegex(RuntimeError, "active plan"):
+                with _reserve(same):
+                    self.fail()
+            with self.assertRaisesRegex(RuntimeError, "active plan"):
+                use(same)
+        self.assertEqual(use(same), "inactive")
+
     def test_effective_noop_and_fallback(self):
         with steer(None, Plan(TEXT)) as trace:
             self.assertEqual(trace.mode, "inactive")

@@ -1,6 +1,6 @@
 # Cuenima Core
 
-[English](README.md) · `cuenima-core` · Version `0.2.0.dev3` · Python 3.11 ou supérieur
+[English](README.md) · `cuenima-core` · Version `0.2.0.dev4` · Python 3.11 ou supérieur
 
 Choisissez deux intentions de jeu et le mot où la voix doit basculer. Examinez la courbe sur le processeur ou appliquez-la à une génération locale de Qwen3-TTS 12Hz 1.7B Base.
 
@@ -121,10 +121,10 @@ print(PALETTE["peur"])
 
 ## Intégration avec un modèle Qwen déjà chargé
 
-[examples/qwen_local.py](examples/qwen_local.py) contient l’appel complet au générateur. Préparez votre instance locale `Qwen3TTSModel` et une voix que vous êtes autorisé à utiliser. Exécutez l’exemple dans le contexte d’inférence de votre application. Le suivi en direct demande une référence audio avec transcription, en mode ICL et sans diffusion en continu.
+La fonction `generate` appelle une fois le moteur. Ses paramètres figurent dans `cuenima_core/_render.py`. Préparez votre instance locale `Qwen3TTSModel` et une voix que vous êtes autorisé à utiliser. Exécutez l’exemple dans le contexte d’inférence de votre application. Le suivi en direct demande une référence audio avec transcription, en mode ICL et sans diffusion en continu.
 
 ```python
-from examples.qwen_local import generate
+from cuenima_core import generate
 
 # L’application fournit api, samples, sample_rate et transcript.
 prompt = api.create_voice_clone_prompt(
@@ -134,9 +134,64 @@ prompt = api.create_voice_clone_prompt(
 print(trace.mode, trace.reason, trace.passage_s)
 ```
 
-Pour une intégration directe, importez `steer` depuis `cuenima_core` puis encadrez un seul appel du moteur par `with steer(api, cue) as trace:`. Passez au moteur `text=[cue.spoken_text]`, `language=[cue.qwen_language]`, `voice_clone_prompt=[prompt]` et `non_streaming_mode=True`. Le suivi ajoute à `steer` les arguments `follow=prompt` et `rotary=apply_multimodal_rotary_pos_emb`, comme dans l’exemple.
+Pour une intégration directe, importez `steer` depuis `cuenima_core` puis encadrez un seul appel du moteur par `with steer(api, cue) as trace:`. Passez au moteur `text=[cue.spoken_text]`, `language=[cue.qwen_language]`, `voice_clone_prompt=[prompt]` et `non_streaming_mode=True`. Le suivi ajoute à `steer` les arguments `follow=prompt` et `rotary=apply_multimodal_rotary_pos_emb`, comme dans `cuenima_core/_render.py`.
 
 Le suivi observe seize têtes d’attention du bloc 3. `trace.mode` vaut `tracking` pour le suivi, `timed` pour l’estimation et `inactive` en l’absence de contrôle. Si un prérequis manque avant le décodage, la courbe estimée reste disponible et `trace.reason` explique le repli. Sans franchissement observé, `trace.passage_s` vaut `None`. Une incompatibilité détectée pendant la génération provoque une erreur et le retrait des interventions temporaires.
+
+## Écouter plusieurs interprétations
+
+Choisissez une réplique courte en anglais qui commence par une remarque ironique. Indiquez le mot à appuyer puis, si la situation s’y prête, celui où la gêne doit apparaître. Réservez une instance locale de Qwen 1.7B Base et son générateur aléatoire pendant toute l’opération. Le moteur bloque les appels concurrents à Core sur ce décodeur. L’application reste responsable des autres accès au modèle et au générateur aléatoire du processus. Utilisez `api` et l’élément `prompt` de l’exemple précédent. Cette option demande NumPy, PyTorch et l’encodeur de voix du modèle hôte. La préparation du texte reste autonome.
+
+```python
+from cuenima_core import Plan, RetakeError, audition, retake
+import torch
+
+cue = Plan("Nice parking. Wait, is that your car?",
+           "dry_irony", "embarrassment", language="en",
+           bank="en-wry", accent="parking", pivot="Wait", intensity=70)
+with torch.inference_mode():
+    session = audition(api, prompt, cue, reset_seed=torch.manual_seed, seed=42)
+
+print(session.report()["selected"], session.warnings)
+if session.selected is not None:
+    original = session.selected.take
+    samples, sr = original.samples, original.sample_rate
+    print(original.name, sr, session.selected.warnings)
+```
+
+Un essai complet enregistre successivement un témoin neutre et six interprétations. Prévoyez ce temps de calcul avant le montage. La première prise dirigée suit votre plan. Les suivantes modifient la graine aléatoire, le jeu de directions, l’accent ou l’intensité. Examinez les variantes avec `readings(cue, seed=42)` avant de lancer le rendu. Avec `takes=2` à `takes=6`, vous obtenez les premières prises de la liste en plus du témoin. L’option `takes="compact"` produit cinq enregistrements au total. Elle garde la prise accentuée et la prise standard sur les deux graines, avec une intensité standard réduite sur la seconde graine. Elle omet les deux lectures `en-wry` sans accent. Le résultat peut changer. Gardez les six variantes pour les répliques délicates.
+
+Pour une réplique très courte comme « I can hardly wait », écoutez également `session.control.samples`. Le contexte peut donner un sens ironique au témoin neutre. Cette prise reste hors classement. Le [test des répliques courtes](VALIDATION.md) montre un avantage limité pour le tri automatique.
+
+Le tri s’appuie sur un petit modèle de préférence appris sur des voix anglaises de synthèse. Il compare aussi le timbre au portrait et au témoin, vérifie des extraits courts et examine le rythme. Les enregistrements restent intacts. Confrontez `session.selected` à `session.alternate` et écoutez les passages signalés par `check_at_s`. Les deux recommandations peuvent valoir `None`. Toutes les prises dirigées restent accessibles dans `session.ranked`, y compris celles écartées. Les scores ne sont comparables qu’au sein de la même réplique. Vérifiez les mots et le changement de ton à l’oreille. La meilleure pointe d’ironie peut déboucher sur une excuse peu crédible.
+
+Utilisez `on_take=callback` pour sauvegarder chaque prise après le retrait des interventions sur le modèle. Conservez les tableaux audio intacts. `session.report()` regroupe les graines, scores et avertissements sans le texte, les échantillons ni les vecteurs de voix. Pour réexaminer une sélection sans nouvelle synthèse, passez les objets `Take` de la même voix et de la même réplique à `rank_takes(api, prompt, control, takes)` dans le même contexte d’inférence.
+
+Si votre application dispose d’un second encodeur de voix, l’exemple `examples.compare.suggest_voice_alternative(session, scores)` peut suggérer une autre prise à écouter. Fournissez un dictionnaire associant chaque nom de prise admissible aux deux similarités cosinus externes `(portrait, neutre)` calculées avec ce second encodeur. Les seuils expérimentaux dépendent de l’encodeur. La sélection principale reste intacte.
+
+### Garder l’entrée et rejouer la réaction
+
+Après écoute, choisissez une réplique suivie en direct avec une pause nette près du mot de bascule. Gardez le même modèle, la référence, les réglages et la prise d’origine.
+
+```python
+if session.selected is not None:
+    with torch.inference_mode():
+        try:
+            alt = retake(api, prompt, original, reset_seed=torch.manual_seed, seed=213)
+        except RetakeError as error:
+            print(error)
+        else:
+            print(alt.preserved_s, alt.continuation_seed)
+            alternative = alt.take.samples
+```
+
+Pour écouter la fin seule après une reprise réussie, posez `cut = alt.preserved_samples + alt.fade_samples` et comparez `original.samples[cut:]` à `alt.take.samples[cut:]`. La partie commune peut masquer un changement de timbre dans la mesure de la phrase entière. Vérifiez ensuite la transition dans son contexte.
+
+Pour contrôler séparément la seconde intention, essayez `retake(api, prompt, original, reset_seed=torch.manual_seed, reaction_intensity=90)` dans le même contexte d’inférence. En omettant `seed`, vous conservez la suite de tirages du début de la réplique. Vous pouvez aussi combiner les deux réglages. Repartez de la prise initiale à chaque nouvel essai.
+
+Dans un `Plan` anglais qui passe de l’ironie à la gêne sur un mot, `reaction_intensity` permet de fixer la dose finale entre 0 et 100. La première moitié de la transition reste inchangée. L’intensité évolue ensuite progressivement vers la cible. Même à zéro, une part de l’intention subsiste pendant la transition. À forte dose, le débit, les mots ou le timbre peuvent changer. L’interface en ligne de commande accepte `--reaction-intensity`. Le champ JSON `dose_fin` figure dans l’expression uniquement quand le réglage est demandé.
+
+La reprise rejoue toute la phrase. Si vous fournissez une seconde graine, elle intervient dans la pause. Elle contrôle la ressemblance du début et raccorde la nouvelle fin par un fondu de 30 ms dans un creux sonore commun. Avant toute modification de volume ou exportation, les `alt.preserved_samples` premiers échantillons sont identiques à ceux de la prise initiale. En cas de `RetakeError`, conservez l’original. Un contrôle supplémentaire refuse les variations extrêmes de durée de parole après le raccord. Il mesure l’énergie sonore et ne garantit pas l’exactitude des mots. Réécoutez la fin pour détecter un changement de timbre ou un mot manquant. Gardez les deux graines, le plan et l’audio d’origine. Recalez les mouvements de bouche après le raccord.
 
 ## Comparer deux prises
 

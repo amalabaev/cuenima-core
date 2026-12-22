@@ -10,7 +10,7 @@ The package adapts the following parts of Cuenima Studio (originally Petites sc√
 | `_vectors.py` and `_qwen.py` | Single-line adaptation of `atelier2/expression/activer.py`. The archive reader, tensor interface, registration checks and cleanup were adapted for a standalone runtime. |
 | `_tracking.py` | Causal alignment from `atelier2/expression/suivi.py`. The 81 punctuation regression coefficients are unchanged. The implementation reduces 16 attention heads to positions and peak probabilities, then evaluates the controls with scalar arithmetic. The original calibration used 178 development occurrences after punctuation. |
 | `nuances.npz` | Unmodified `atelier2/expression/nuances.npz`. The studio calculated the contrasts locally with [Qwen3-TTS 12Hz 1.7B VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/tree/5ecdb67327fd37bb2e042aab12ff7391903235d3), holding French text and fictional portraits constant while varying delivery. SHA-256 `15982502fe2125d403b729ded8e81b65328fc85e1de629b726526d13a491b874`. |
-| `examples/qwen_local.py` | Calling convention and generation defaults adapted from the studio's `voix.py`. |
+| `_render.py` and `examples/qwen_local.py` | Calling convention and generation defaults adapted from the studio's `voix.py`. |
 
 The target in the local inventory is [Qwen3-TTS 12Hz 1.7B Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/tree/fd4b254389122332181a7c3db7f27e918eec64e3) by the Qwen team. The recorded Python package is `qwen-tts` 0.1.1. The Qwen models, model implementation, reference prompts, audio and original experimental recordings are excluded from the wheel. Listening examples are distributed separately in the source repository. The model identifiers describe provenance and compatibility. The Cuenima contributors license their software, original tracking coefficients and rights in the calculated direction bank under Apache 2.0. This does not license the upstream models. The duration profile has separate terms below.
 
@@ -23,6 +23,10 @@ The 26 French directions comprise 22 direct contrasts and four blends derived fr
 The optional `irony_en.npz` replaces one direction using the same English groups. SHA-256 `1727ab79b585e48ee14c29be0db1d5a31557824e5b3b1e0494ddd080ec642e07`. It carries the same terms as the English bank.
 
 The optional `irony_wry.npz` contains one English direction computed from new matched prompts with ten fictional portrait descriptions per calibration line. A low-rank projection reduces overlap with differences among neutral portrait prompts. SHA-256 `bc8ce21ca51950896558bc4424feefe9916f6425bac0c0f73a1b6460c16ee65a`. The same Apache-2.0 terms apply to the contributors' rights in this file. It contains no voice references or speaker verification model.
+
+## English audition
+
+`audition_en.npy` contains 2,048 original linear preference coefficients. SHA-256 `4f2c5852fdcf3a6c929213ed1685b886b24b4796e3d44766928c930aa421f0e3`. Cuenima contributors offer their rights in these coefficients under Apache 2.0. Training used within-line comparisons of 225 local synthetic readings, five fictional VoiceDesign voices and the speaker encoder of the Qwen Base revision above. The preferences come from an AI listening pass. No private actor recordings, prompt vectors, individual labels or Qwen parameters are included in this file. The inference code uses the caller's encoder. The independent evaluation tools are outside the distribution.
 
 ## English duration estimator
 

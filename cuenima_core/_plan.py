@@ -146,7 +146,15 @@ def _accent_curve(text, word, switch):
         yield 0.18 + rise * (0.36 + 0.78 * pulse)
 
 
-def _curve(start, end, intensity, duration, switch):
+def _reaction(intensity, target, fraction):
+    """Leave anticipation alone. Reach the requested dose after the handover."""
+    if target is None or target == intensity or fraction <= .5:
+        return intensity
+    u = min(1., 2 * fraction - 1)
+    return intensity + (target - intensity) * u * u * (3 - 2 * u)
+
+
+def _curve(start, end, intensity, duration, switch, reaction=None):
     # Same two envelopes and smoothstep as expression/activer.py. The slight
     # anticipation is deliberate. Late frames fade back towards the base voice.
     half = max(0.16, min(0.48, 0.19 * duration))
@@ -160,8 +168,9 @@ def _curve(start, end, intensity, duration, switch):
         decay = 0.982 ** max(0, step - 1)
         later = 0.983 ** max(0, step - 1 - switch * FRAME_RATE)
         release = math.exp(-max(0.0, seconds - max(0.85, 1.27 * duration + 0.24)) * 1.85)
+        response = _reaction(intensity, reaction, mix) / 100
         yield (strength * _DIRECTIONS[start][1] * (1 - mix) * decay * release,
-               strength * _DIRECTIONS[end][1] * mix * later * release)
+               response * _DIRECTIONS[end][1] * mix * later * release)
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,6 +181,8 @@ class Plan:
     percentage of estimated duration. Both refer to the original text. Set language="en" for English.
     The optional accent shapes initial English irony around one word using
     a time estimate. It is independent of the tracked direction change.
+    For English irony turning into embarrassment, reaction_intensity sets
+    the final dose after the transition has passed its halfway point.
     """
 
     text: str
@@ -184,6 +195,7 @@ class Plan:
     pivot: str | None = None
     center: float | None = None
     accent: str | None = None
+    reaction_intensity: float | None = None
     _accent: tuple[float, ...] = field(init=False, repr=False, compare=False)
     duration_s: float = field(init=False)
     switch_s: float | None = field(init=False)
@@ -216,6 +228,13 @@ class Plan:
             pivot = pivot.strip()
         elif start != end:
             center = _number("center", 50 if center is None else center, 5, 95)
+        reaction = self.reaction_intensity
+        if reaction is not None:
+            if (language != "en" or start != "ironique" or end != "excuse"
+                    or self.bank not in ("auto", "en", "en-wry") or not pivot or not intensity):
+                raise ValueError("A reaction requires English dry_irony turning to embarrassment on a word.")
+            reaction = _number("reaction_intensity", reaction, 0, 100)
+            object.__setattr__(self, "reaction_intensity", reaction)
         duration, switch = _timing(text, pivot, center, language)
         object.__setattr__(self, "language", language)
         object.__setattr__(self, "start", start)
@@ -226,7 +245,7 @@ class Plan:
         object.__setattr__(self, "intensity", intensity)
         object.__setattr__(self, "duration_s", duration)
         object.__setattr__(self, "switch_s", switch if self.start != end else None)
-        curve = tuple(_curve(self.start, end, intensity, duration, switch))
+        curve = tuple(_curve(self.start, end, intensity, duration, switch, reaction))
         envelope = ()
         if self.accent is not None:
             if language != "en" or start != "ironique":
@@ -264,11 +283,12 @@ class Plan:
         if isinstance(spec, str):
             return cls(row["text"], spec, **settings)
         if (not isinstance(spec, Mapping) or "debut" not in spec
-                or set(spec) - {"debut", "fin", "dose", "pivot", "centre", "accent"}
+                or set(spec) - {"debut", "fin", "dose", "pivot", "centre", "accent", "dose_fin"}
                 or any(spec[key] is None for key in spec)):
             raise ValueError("Invalid studio expression.")
         return cls(row["text"], spec["debut"], spec.get("fin"), intensity=spec.get("dose", 68),
-                   pivot=spec.get("pivot"), center=spec.get("centre"), accent=spec.get("accent"), **settings)
+                   pivot=spec.get("pivot"), center=spec.get("centre"), accent=spec.get("accent"),
+                   reaction_intensity=spec.get("dose_fin"), **settings)
 
     def to_studio(self) -> dict:
         """Return a new JSON-safe fragment for merging into a studio line."""
@@ -279,6 +299,8 @@ class Plan:
             spec["centre"] = self.center
         if self.accent is not None:
             spec["accent"] = self.accent
+        if self.reaction_intensity is not None:
+            spec["dose_fin"] = self.reaction_intensity
         row = {"text": self.text, "expression": spec}
         if self.language != "fr":
             row["language"] = self.language

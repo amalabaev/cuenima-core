@@ -98,3 +98,44 @@ def compare_prosody(api, prompt, plan, *, reset_seed, seed=42, live=False):
     reset_seed(seed)
     after = generate(api, prompt, plan, live=live)
     return before, after
+
+
+def suggest_voice_alternative(audition, scores, *, min_gain=.035, neutral_slack=.030,
+                              portrait_slack=.018):
+    """Flag a second take for listening when a separate voice model disagrees.
+
+    Supply name -> (portrait cosine, neutral cosine) from one external
+    speaker encoder for every eligible reading. Thresholds are exploratory
+    and depend on that encoder. The audition and its selection stay intact.
+    """
+    from collections.abc import Mapping
+    from numbers import Real
+    from cuenima_core import Audition
+
+    if not isinstance(audition, Audition) or not isinstance(scores, Mapping):
+        raise TypeError("Pass an Audition and a mapping of cosine pairs.")
+
+    def number(x, lower, upper):
+        return isinstance(x, Real) and not isinstance(x, bool) and lower <= x <= upper
+
+    if any(not number(v, 0, 2) for v in (min_gain, neutral_slack, portrait_slack)):
+        raise ValueError("Choose finite nonnegative cosine tolerances of at most two.")
+
+    eligible = [item for item in audition.ranked if item.eligible]
+    if len(eligible) < 2:
+        return None
+    measured = {}
+    for item in eligible:
+        key = item.take.name
+        pair = scores.get(key)
+        if (not isinstance(pair, (list, tuple)) or len(pair) != 2
+                or not all(number(value, -1, 1) for value in pair)):
+            raise ValueError("Supply two cosines between -1 and 1 per eligible take.")
+        measured[key] = tuple(map(float, pair))
+
+    first, neutral = measured[eligible[0].take.name]
+    pool = [item for item in eligible if measured[item.take.name][1] >= neutral - neutral_slack]
+    peak = max(measured[item.take.name][0] for item in pool)
+    candidate = next(item for item in pool if measured[item.take.name][0] >= peak - portrait_slack)
+    gain = measured[candidate.take.name][0] - first
+    return candidate if gain > 0 and gain >= min_gain else None

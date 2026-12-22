@@ -40,6 +40,8 @@ class LicenseTests(TestCase):
                 self.assertIn("cuenima_core/nuances_en.npz", whl.namelist())
                 self.assertIn("cuenima_core/irony_en.npz", whl.namelist())
                 self.assertIn("cuenima_core/irony_wry.npz", whl.namelist())
+                for part in ("_render.py", "_retake.py", "_audition.py", "_listening.py", "audition_en.npy"):
+                    self.assertIn("cuenima_core/" + part, whl.namelist())
                 self.assertIn("cuenima_core/_timing_en.py", whl.namelist())
                 self.assertIn("cuenima_core/_review.py", whl.namelist())
                 self.assertFalse(any(n.endswith((".wav", ".mp3", ".safetensors")) for n in whl.namelist()))
@@ -51,7 +53,8 @@ class LicenseTests(TestCase):
             with tarfile.open(out / build.build_sdist(out)) as src:
                 names = src.getnames()
                 self.assertEqual(len(names), len(set(names)))
-                self.assertIn(build.STEM + "/tests/test_prosody.py", names)
+                for test in ("prosody", "audition", "listening", "retake"):
+                    self.assertIn(build.STEM + f"/tests/test_{test}.py", names)
                 self.metadata(src.extractfile(build.STEM + "/PKG-INFO").read())
                 for name in LEGAL:
                     self.assertEqual(src.extractfile(build.STEM + "/" + name).read(), (ROOT / name).read_bytes())

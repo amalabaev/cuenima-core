@@ -38,6 +38,23 @@ The recipe uses 10 lines × 10 fictional portrait descriptions × 5 instructions
 
 The weights stay fixed. This heuristic can also remove desirable acting differences. The portrait subspace comes from textual descriptions, so a small projection onto it does not guarantee a recognizable speaker. The two variants in `candidates` were compared on a development set. Only `wry` ships. To reproduce the exact bytes you need the same local activations and numerical environment. Only the single direction is included.
 
+## Rerank English recordings
+
+`fit_audition.py` estimates a preference for one delivery over others from the **same voice saying the same line**. This is a separate experiment from estimating the directions that influence synthesis. It leaves Qwen unchanged.
+
+Create one small NPZ file per line and voice. Use only material you are authorized to process. Supply `whole` and `onset` as floating-point matrices of shape `(takes, 2048)` and `ratings` as one number from zero to four per row. Use two or more different directed takes. Keep the row order identical in all three arrays. Compute the first two matrices with the same Base speaker encoder on the full waveform and the first 1.1 seconds from the detected start. The runtime window rules are in [the scoring code](../cuenima_core/_listening.py). Keep your arrays and prompts private.
+
+```sh
+python -B -m unittest -v test_fit_audition
+python -B fit_audition.py --output local-candidate.npy group01.npz group02.npz
+```
+
+The command creates a separate file and refuses to overwrite an existing file. The installed ranker checks the hash of its bundled coefficients. This research command does not install a replacement.
+
+Each representation is the sum of 0.8 times the normalized full reading and 0.2 times the normalized opening. Center features and ratings within each group. Divide centered ratings by the greater of one and the original group standard deviation. Fit ridge regression in observation space with the mean diagonal of the Gram matrix as the penalty. Save the resulting 2,048 values as little-endian float32. Speaker and pause checks are separate from this projection.
+
+The bundled candidate used 35 earlier groups of three readings and 20 additional groups of six. There were 11 English lines and five synthetic voices. Earlier labels encode relative preference within triples. The additional labels give irony 60% and natural delivery 40%. The evaluator was an AI assistant. There is no human preference dataset in this repository. Reproducing a fit on other data does not reproduce the shipped values. See [validation](../VALIDATION.md) for the held-out comparisons, independence limits and missed transitions.
+
 ## Run the synthetic example
 
 Run these commands from `research/` with Python 3.11 and NumPy installed.

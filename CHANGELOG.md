@@ -1,5 +1,14 @@
 # Changes
 
+## 0.2.0.dev4 · Unreleased
+
+- Offer an optional audition for English dry irony, with a neutral recording, a small fitted preference model and voice checks across the line. Keep the original audio and allow abstention.
+- Export `generate`, `readings`, `audition` and `rank_takes` from the package. The source example imports the same renderer. One-pass plans keep the previous behavior.
+- Add an optional `retake` for a tracked switch into embarrassment. Verify the opening and crossfade only in a shared quiet interval. Return the number of preserved samples.
+- Allow `takes="compact"` to try two seeds with four directed readings. Reject conflicting Core sessions before resetting the seed or adding a hook.
+- Support independent `reaction_intensity` for English irony turning to embarrassment. Check for large changes in active speech during a retake.
+- Add a NumPy fitting script, local comparison notes and offline tests. The planner still imports with the standard library alone.
+
 ## 0.2.0.dev3 · Unreleased
 
 - Add an optional English `accent` for lines beginning with irony. Timed and live plans share the same initial envelope.

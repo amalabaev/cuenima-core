@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
-from threading import Lock
+from threading import Lock, get_ident
 
 from ._plan import FRAMES, Plan
 from ._vectors import LAYERS, WIDTH, _bank, mix
@@ -11,6 +11,23 @@ from ._tracking import Trace, attach
 
 _LOCK = Lock()
 _ACTIVE = set()
+_RESERVED = {}
+
+
+@contextmanager
+def _reserve(api):
+    """Protect seed resets and extra hooks between calls on this talker."""
+    talker = getattr(getattr(api, "model", None), "talker", None)
+    key = id(talker)
+    with _LOCK:
+        if key in _ACTIVE or key in _RESERVED:
+            raise RuntimeError("This talker already has an active plan.")
+        _RESERVED[key] = get_ident()
+    try:
+        yield
+    finally:
+        with _LOCK:
+            del _RESERVED[key]
 
 
 @contextmanager
@@ -26,12 +43,24 @@ def steer(api, plan: Plan, *, follow=None, rotary=None):
     if not isinstance(plan, Plan):
         raise TypeError("Expected a Plan.")
     talker = getattr(getattr(api, "model", None), "talker", None)
-    if not any(a or b for a, b in plan.gains):
+    key = id(talker)
+    with _LOCK:
+        if key in _ACTIVE or _RESERVED.get(key) not in (None, get_ident()):
+            raise RuntimeError("This talker already has an active plan.")
+        _ACTIVE.add(key)
+    try:
+        if not any(a or b for a, b in plan.gains):
+            yield Trace(mode="inactive")
+        else:
+            with _direct(api, talker, plan, follow, rotary) as trace:
+                yield trace
+    finally:
         with _LOCK:
-            if id(talker) in _ACTIVE:
-                raise RuntimeError("This talker already has an active plan.")
-        yield Trace(mode="inactive")
-        return
+            _ACTIVE.discard(key)
+
+
+@contextmanager
+def _direct(api, talker, plan, follow, rotary):
     layers = getattr(getattr(talker, "model", None), "layers", ())
     width = getattr(getattr(talker, "config", None), "hidden_size", None)
     if width != WIDTH or len(layers) != 28:
@@ -67,21 +96,12 @@ def steer(api, plan: Plan, *, follow=None, rotary=None):
             return (changed, *output[1:])
         return apply
 
-    key = id(talker)
-    with _LOCK:
-        if key in _ACTIVE:
-            raise RuntimeError("This talker already has an active plan.")
-        _ACTIVE.add(key)
-    try:
-        with ExitStack() as cleanup:
-            if follow is not None:
-                observer = attach(api, plan, follow, rotary, trace, cleanup)
-            for layer in LAYERS:
-                handle = layers[layer].register_forward_hook(hook(layer))
-                cleanup.callback(handle.remove)
-            yield trace
-            if not position or position % len(LAYERS):
-                raise RuntimeError("No complete decoder step was observed during generation.")
-    finally:
-        with _LOCK:
-            _ACTIVE.discard(key)
+    with ExitStack() as cleanup:
+        if follow is not None:
+            observer = attach(api, plan, follow, rotary, trace, cleanup)
+        for layer in LAYERS:
+            handle = layers[layer].register_forward_hook(hook(layer))
+            cleanup.callback(handle.remove)
+        yield trace
+        if not position or position % len(LAYERS):
+            raise RuntimeError("No complete decoder step was observed during generation.")

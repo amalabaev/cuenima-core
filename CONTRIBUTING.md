@@ -12,7 +12,7 @@ python -B -S -X utf8 -m cuenima_core --pivot Cache
 python -m pip --disable-pip-version-check wheel --no-index --no-build-isolation --no-deps . -w dist
 ```
 
-Keep the core planner importable with the standard library alone. Python 3.11 is the baseline. For the optional NumPy example, run `python -B -m unittest -v test_export_axes` in `research/`. Include tests for cleanup and concurrent access if changing hooks. For live trials state the model revision, Qwen runtime version, host device and actual trace mode. Check prompt consent privately. Never bundle the prompt.
+Keep the core planner importable with the standard library alone. Python 3.11 is the baseline. For the optional NumPy checks, run `python -B -m unittest discover -s research -v` from the checkout root. Run the runtime tests with and without NumPy. For changes to auditioning, separate listening data by line and voice before fitting, log abstentions and keep the first reading in comparisons. Include tests for cleanup and concurrent access if changing hooks. For live trials state the model revision, Qwen runtime version, host device and actual trace mode. Check prompt consent privately. Never bundle the prompt.
 
 Only files listed in `build_core.py` enter the Python distribution. The listening page and research exporter live in the full source tree. Check the wheel contents and run an import test outside this directory.
 

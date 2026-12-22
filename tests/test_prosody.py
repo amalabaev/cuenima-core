@@ -20,6 +20,64 @@ def line(**kwargs):
 
 
 class ProsodyTests(unittest.TestCase):
+    def test_reaction_does_not_change_the_opening(self):
+        ref = line(accent="love", intensity=70)
+        high = replace(ref, reaction_intensity=95)
+        low = replace(ref, reaction_intensity=0)
+        self.assertEqual(ref.gains, replace(ref, reaction_intensity=70).gains)
+        self.assertEqual(ref.switch_s, high.switch_s)
+        self.assertEqual(ref.spoken_text, high.spoken_text)
+        self.assertNotIn("dose_fin", ref.to_studio()["expression"])
+        self.assertEqual(Plan.from_studio(high.to_studio()), high)
+        self.assertEqual(high.to_studio()["expression"]["dose_fin"], 95)
+        for i, (a, b) in enumerate(ref.gains):
+            self.assertEqual(a, high.gains[i][0])
+            self.assertEqual(a, low.gains[i][0])
+            if i / FRAME_RATE <= ref.switch_s - .10:
+                self.assertEqual((a, b), high.gains[i])
+                self.assertEqual((a, b), low.gains[i])
+        i = round((ref.switch_s + 1) * FRAME_RATE)
+        self.assertGreater(ref.gains[i][1], 0)
+        self.assertAlmostEqual(high.gains[i][1] / ref.gains[i][1], 95 / 70)
+        self.assertEqual(low.gains[i][1], 0)
+
+    def test_reaction_uses_the_live_progress(self):
+        for pause in (True, False):
+            ref = line(accent="love", intensity=64)
+            p = _Progress(ref, pause, Trace())
+            q = _Progress(replace(ref, reaction_intensity=92), pause, Trace())
+            changed = []
+            for i in range(48):
+                # Delay the observed handover beyond the estimate.
+                levels = [-3. if i < 33 else 2.] * 16
+                base = p.update(i, levels, [.72] * 16)
+                adjusted = q.update(i, levels, [.72] * 16)
+                self.assertEqual(adjusted[0], base[0])
+                if p.fraction <= .5:
+                    self.assertEqual(adjusted, base)
+                if p.fraction == 1:
+                    self.assertAlmostEqual(adjusted[1] / base[1], 92 / 64)
+                if adjusted != base:
+                    changed.append(i)
+            self.assertEqual(p.trace.passage_s, q.trace.passage_s)
+            self.assertEqual(changed[0], round(p.trace.passage_s * FRAME_RATE))
+
+    def test_reaction_validation_and_cli(self):
+        for value in [True, "30", -1, 100.01, float("inf"), float("nan")]:
+            with self.assertRaises(ValueError):
+                line(reaction_intensity=value)
+        for kwargs in [dict(start="neutral"), dict(end="fear"), dict(intensity=0),
+                       dict(pivot=None), dict(bank="fr")]:
+            with self.assertRaises(ValueError):
+                replace(line(), reaction_intensity=72, **kwargs)
+        with self.assertRaises(ValueError):
+            Plan("Génial. Pardon.", "ironique", "excuse", pivot="Pardon", reaction_intensity=80)
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            main(["--language", "en", "--text", line().text, "--start", "dry_irony",
+                  "--end", "embarrassment", "--pivot", "Oh", "--reaction-intensity", "88", "--json"])
+        self.assertEqual(json.loads(stdout.getvalue())["line"]["expression"]["dose_fin"], 88)
+
     def test_envelope_and_focus(self):
         original = line()
         peaks = []

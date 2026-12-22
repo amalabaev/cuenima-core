@@ -30,7 +30,9 @@ jobs:
         run: python -B -S -X utf8 -m unittest discover -s tests -v
       - name: Test estimation
         working-directory: research
-        run: python -B -m unittest -v test_export_axes test_fit_english test_fit_timbre
+        run: python -B -m unittest -v test_export_axes test_fit_english test_fit_timbre test_fit_audition
+      - name: Test Core and audio features with NumPy
+        run: python -B -X utf8 -m unittest discover -s tests -v
       - name: Build and install from local sources
         run: python -m pip --disable-pip-version-check install --no-deps --no-index --no-build-isolation .
       - name: Run installed package

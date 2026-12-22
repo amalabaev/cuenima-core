@@ -1,5 +1,74 @@
 # Local validation
 
+## English auditions and reactions · 0.2.0.dev4
+
+### Scope
+
+This is a local engineering evaluation. An AI assistant rated the clips. There was no human panel. Scores describe these fictional English speakers and these lines. They cannot establish how real listeners will respond. No Qwen checkpoint weights changed. The new fitted asset is one linear preference vector, trained locally on 225 synthetic recordings. See `research/README.md` in the checkout for the fitting procedure.
+
+### Primary comparison
+
+The model, recipe, preference coefficients and ranking policy were fixed before the paired evaluations. Each group contained the same text and voice, a neutral control and six directed recordings. The comparator was the Dev 3 accented `en-wry` plan. It is also the first directed candidate. The rest use both banks, two seeds, a variant without the accent and a lighter standard reading. The automatic winner could be the first candidate. No runner-up replaced a winner after listening.
+
+Six unseen texts were tested on the original five synthetic speakers. Three more texts were run on both those five and five additional speakers absent from fitting. This yields **nine distinct test lines, ten voices and 60 groups**, with 35 changes to embarrassment. The ten speakers do not all read every text. The final two sets share scripts. Do not treat the 60 comparisons as independent human votes.
+
+The assistant compared pairs with hidden version labels, random order and matched playback levels. It knew the scripts, intended acting and speakers. The original files were retained. Ratings are subjective integers on a 0–4 scale. The same evaluator also supplied training preferences. A blind human evaluation with unfamiliar material remains necessary.
+
+| Set | Groups | Dev 4 preferred | Dev 3 preferred | Identical waveform |
+| --- | ---: | ---: | ---: | ---: |
+| First six texts, original voices | 30 | 16 | 8 | 6 |
+| Three more texts, original voices | 15 | 9 | 3 | 3 |
+| Same additional texts, new voices | 15 | 11 | 1 | 3 |
+| Total | 60 | 36 | 12 | 12 |
+
+| Mean rating | Dev 3 | Dev 4 | Higher / lower / equal |
+| --- | ---: | ---: | ---: |
+| Dry irony | 2.37 | 3.22 | 38 / 8 / 14 |
+| Perceived speaker consistency | 3.63 | 3.93 | 15 / 1 / 44 |
+| Natural delivery | 3.42 | 3.50 | 20 / 15 / 25 |
+| Embarrassment on the 35 transitions | 2.97 | 3.11 | 11 / 7 / 17 |
+
+On the five original voices, mean embarrassment stayed at 3.00. In the first series alone it dropped from 3.00 to 2.67. This motivated a separate opt-in control for the reaction. The ranking result is a starting point for listening.
+
+An independent WeSpeaker encoder on CPU measured a mean portrait cosine of 0.754 before and 0.769 after selection. Same-line neutral similarity changed from 0.804 to 0.821. Two original readings and zero selected readings were closer to another portrait in their five-voice group. Nine of ten voice means improved. For one male voice (Eli) the portrait mean fell from 0.735 to 0.709. On the middle set alone the reference mean fell from 0.786 to 0.781. These values are relative diagnostics on short speech, with no universal identity threshold.
+
+Whisper Base on CPU, with no supplied transcript, gave nine word edits against 450 expected words in **each** condition. All nine involved “hold music” being transcribed as “whole music”. The comparison retains those edits. This model can miss real synthesis errors and does not certify intelligibility. Seven selected readings contained internal gaps of at least 0.8 seconds, down from eleven. On the 35 observed pivots, the mean absolute difference from the ASR word timestamp was 227 ms for live tracking and 351 ms for the estimate on the selected audio. These timestamps are approximate. They cannot be used as lip-sync ground truth.
+
+### What the checks do
+
+The scoring path calls the host’s existing 2,048-coordinate speaker encoder. It uses a full take, opening and ending windows, and overlapping checks inside longer sentences. It combines relative preferences, agreement with a voice portrait and a neutral reading, duration and pause checks. The rules can return no candidate. The first 30 groups used saved PCM and cached model features. The other 30 used the live Python API. Replaying all 60 from 16-bit files recovered 59 selections. A close pair changed rank on re-encoding, so preserve the report as well as the original floating-point recordings.
+
+The checkout example for a second speaker encoder is exploratory. On the 60 cases it suggested 11 alternatives for a further listen. The evaluator preferred seven of them. Four of five suggestions for Eli were preferred. After manual choice his mean reached 0.747. This follow-up explicitly used WeSpeaker scores for suggestions. The same encoder is no longer independent for that analysis. It has no role in initial ranking and is not bundled.
+
+The six-take route plus control cost a median of 63.0 s per line over the 30 direct calls, excluding model loading and optional retries. A four-take recipe plus control was chosen after inspecting the first 30 cases. It matched the original selection in 28/30, 9/15 and 14/15 groups respectively when replaying saved files. Scores are relative and the eligible pool may change when recordings are omitted.
+
+### Optional retries
+
+A seeded retry verifies a shared opening before editing. Across 20 eligible source lines with pivots, one had no reliable edit point. Of 38 attempts on the other 19, one failed the replay check. Each of 37 successful retries preserved the source PCM up to the reported edit point (0.92–2.60 s). There is a 30 ms crossfade after that point. The original ending was preferred in 12 of 19 groups. A new ending won in seven. A separate experimental predictor for selecting embarrassment underperformed on the additional voices and is excluded from the runtime.
+
+The independent final dose was piloted at 32 and 96 on 15 previously heard pivots, with the same starting seed and no RNG restart. All 30 pilot exports kept the measured prefix, averaging 1.85 s. Compared to 32, a dose of 96 made embarrassment more apparent in nine cases, less apparent in one and unchanged in five. In a three-way review the evaluator kept the initial version in eight cases (including two ties), 96 in six and 32 in one. One high-dose reaction repeated a vowel despite a matching automatic transcript. A subsequent active-speech check refused it on actual replay and retained a separate breathy hesitation. The check was developed on these clips and only addresses large changes in speaking time.
+
+### Further check on new lines
+
+Two more short scripts about a haircut and a ringtone were each read by all ten speakers with the updated worker guard. The compact mode ran first. The two omitted candidates were added and the six re-ranked. The full winner was used for a tracked replay at dose 90 with an uninterrupted random stream. The compact and expanded lists picked the same winner in 13 of 20 groups. Mean time was 46.2 s for compact and 65.9 s for compact plus expansion and a second ranking. These are workstation-specific measurements.
+
+One line lacked a suitable pause. The other 19 kept the exact opening. WeSpeaker portrait cosine went from 0.757 to 0.747 on those 19. Each recording remained closest to its own portrait. Whisper Base returned the expected normalized words on all 159 recordings in this additional check. The new ending was preferred 12 times, the initial ending six times and one pair was tied. Mean embarrassment went from 3.11 to 3.53. Perceived identity went from 3.89 to 3.74 and naturalness from 3.74 to 3.63. The unchanged opening received the same irony marks. Keep the original, check the ending separately and avoid automatic substitution.
+
+An exploratory measurement isolated the ending of each of those 19 pairs, beginning immediately after the crossfade at the same sample offset in both audio files. Average similarity to the portrait fell from 0.683 to 0.667. Each ending remained closer to its intended portrait than to the nine other speakers. A 0.04 decrease flagged eight pairs, including two of the three perceived identity losses. This threshold would produce many unnecessary warnings and miss a loss. It is excluded from the runtime.
+
+### Very short ambiguous lines
+
+A separate test used “Oh, that's just perfect.” and “I can hardly wait.” on the five original voices. All 70 outputs were recorded with the final local package code. The evaluator heard the voice portrait and then three shuffled versions of each line at matched levels. These were the neutral control, the initial accented read and the automatic choice. No context was supplied to disambiguate sincere and ironic readings.
+
+- The automatic choice alone won twice, the initial read alone three times and the neutral control three times. In two more cases the two directed versions were identical and preferred. A third identical pair lost to the control.
+- Mean irony was 1.8 for the control, 1.7 for the initial read and 2.1 for the automatic choice. The latter improved on the initial read in four cases and declined in three. On one identical pair the original scores differed by a point. The lower score was used for both before revealing the labels.
+- Initial and selected mean portrait similarity was 0.634 and 0.624. One example in each was nearer another voice. All 30 comparison clips matched the normalized words. A separate rejected variant contained a loud non-speech sound and truncated words. The existing speaker and duration checks excluded it.
+- Keep the neutral control available for listening. A short line with several possible intentions still needs context and editorial judgment. These ten groups are separate from the 60 primary comparisons.
+
+### Regression and limitations
+
+The French tracked cake example and an earlier English tracked example were regenerated byte-for-byte on the local model. This check is specific to those settings. Random generation, version changes, codecs and hardware can affect reproducibility. Core does not install or ship a speaker recognizer, ASR system or speech model. The comparisons, model inputs and generated audio from this study are kept outside the package.
+
 ## English irony, prosody and voice consistency · 0.2.0.dev3
 
 ### Changes

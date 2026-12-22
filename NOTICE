@@ -2,8 +2,9 @@ Cuenima Core
 Copyright 2026 Cuenima contributors
 
 The software, technical documentation and Cuenima's rights in the
-direction banks are offered under Apache License 2.0. Keep the license
-and relevant notices when redistributing. Mark changes to modified files.
+direction banks and preference coefficients are offered under Apache
+License 2.0. Keep the license and relevant notices when redistributing.
+Mark changes to modified files.
 The Cuenima name and logos are not licensed as marks.
 
 The French duration profile cuenima_core/poids_debit.json is a separate
@@ -17,5 +18,6 @@ https://huggingface.co/datasets/linagora/SUMM-RE
 https://creativecommons.org/licenses/by-sa/4.0/
 
 The direction bank was computed using Qwen3-TTS VoiceDesign by the Qwen
-team. Qwen models and recorded speech are not part of the Python package.
+team. The preference coefficients use features of synthetic performances
+from Qwen3-TTS Base. Qwen models and recorded speech are excluded.
 The separate listening samples in the Git checkout have their own credits.
