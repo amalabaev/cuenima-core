@@ -23,7 +23,9 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install research dependency
-        run: python -m pip install --disable-pip-version-check --only-binary=:all: --no-deps numpy==1.26.4
+        run: >-
+          python -m pip install --disable-pip-version-check
+          --only-binary=:all: --no-deps numpy==1.26.4
       - name: Test Core without site packages
         run: python -B -S -X utf8 -m unittest discover -s tests -v
       - name: Test estimation
