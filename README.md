@@ -2,7 +2,7 @@
 
 [Français](README.fr.md) · `cuenima-core` · Version `0.1.0a0` · Python 3.11+
 
-Give a French line two acting directions and choose the word where the delivery should change. Inspect the resulting curve on a CPU or apply it to one generation on an existing Qwen3-TTS 12Hz 1.7B Base model.
+Direct emotional transitions in Qwen3-TTS. Choose two acting directions and the exact word where the delivery should change. Currently tested in French. Inspect the resulting curve on a CPU or apply it to one generation on an existing Qwen3-TTS 12Hz 1.7B Base model.
 
 The package contains 26 directions, a French duration estimator and an optional causal word tracker. Planning, reading the vectors, running the demo and testing require only the Python standard library. Nothing downloads a model, starts a server or opens a microphone.
 
