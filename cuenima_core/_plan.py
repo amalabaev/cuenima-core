@@ -142,6 +142,7 @@ class Plan:
     end: str | None = None
     _: KW_ONLY
     language: str = "fr"
+    bank: str = "auto"
     intensity: float = 68
     pivot: str | None = None
     center: float | None = None
@@ -158,6 +159,10 @@ class Plan:
         if not isinstance(self.language, str) or self.language.lower() not in _LANGUAGES:
             raise ValueError("Supported languages are fr (French) and en (English).")
         language = _LANGUAGES[self.language.lower()]
+        if not isinstance(self.bank, str) or self.bank not in ("auto", "fr", "en", "en-dry"):
+            raise ValueError("Expected bank='auto', 'fr', 'en' or 'en-dry'.")
+        if self.bank in ("en", "en-dry") and language != "en":
+            raise ValueError("Use English text with the English direction bank.")
         start = _direction(self.start)
         end = start if self.end is None else _direction(self.end)
         intensity = _number("intensity", self.intensity, 0, 100)
@@ -185,6 +190,11 @@ class Plan:
         object.__setattr__(self, "gains", tuple(_curve(self.start, end, intensity, duration, switch)))
 
     @property
+    def direction_bank(self) -> str:
+        """Source of the acting vectors. The spoken language and clock do not change."""
+        return self.language if self.bank == "auto" else self.bank
+
+    @property
     def qwen_language(self) -> str:
         """Language value to pass to Qwen for the spoken text."""
         return {"fr": "French", "en": "English"}[self.language]
@@ -197,21 +207,21 @@ class Plan:
 
     @classmethod
     def from_studio(cls, row: Mapping) -> Plan:
-        """Read a public Scene.json line. language defaults to French for older scenes."""
+        """Read a public Scene.json line. Language defaults to French for older scenes."""
         if not isinstance(row, Mapping) or "text" not in row:
             raise ValueError("Expected a studio line with text.")
-        language = row.get("language", "fr")
+        settings = dict(language=row.get("language", "fr"), bank=row.get("direction_bank", "auto"))
         spec = row.get("expression")
         if spec is None:
-            return cls(row["text"], intensity=0, language=language)
+            return cls(row["text"], intensity=0, **settings)
         if isinstance(spec, str):
-            return cls(row["text"], spec, language=language)
+            return cls(row["text"], spec, **settings)
         if (not isinstance(spec, Mapping) or "debut" not in spec
                 or set(spec) - {"debut", "fin", "dose", "pivot", "centre"}
                 or any(spec[key] is None for key in spec)):
             raise ValueError("Invalid studio expression.")
         return cls(row["text"], spec["debut"], spec.get("fin"), intensity=spec.get("dose", 68),
-                   pivot=spec.get("pivot"), center=spec.get("centre"), language=language)
+                   pivot=spec.get("pivot"), center=spec.get("centre"), **settings)
 
     def to_studio(self) -> dict:
         """Return a new JSON-safe fragment for merging into a studio line."""
@@ -223,6 +233,8 @@ class Plan:
         row = {"text": self.text, "expression": spec}
         if self.language != "fr":
             row["language"] = self.language
+        if self.bank != "auto":
+            row["direction_bank"] = self.bank
         return row
 
     def vector(self, layer: int, step: int):

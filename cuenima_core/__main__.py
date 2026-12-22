@@ -13,6 +13,8 @@ from . import ENGLISH_DIRECTIONS, FRAME_RATE, FRAMES, LAYERS, PALETTE, Plan
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--language", choices=("fr", "en"), default="fr")
+    parser.add_argument("--bank", choices=("auto", "fr", "en", "en-dry"), default="auto",
+                        help="Direction source. Use fr with --language en to compare the previous controls.")
     parser.add_argument("--text")
     directions = sorted(set(PALETTE) | set(ENGLISH_DIRECTIONS))
     parser.add_argument("--start", choices=directions, default="secret")
@@ -26,7 +28,7 @@ def main(argv=None):
     try:
         example = "Shh, she's coming. Hide the cake!" if args.language == "en" else "Chut, elle arrive. Cache le gâteau !"
         plan = Plan(example if args.text is None else args.text, args.start, args.end,
-                    language=args.language, intensity=args.intensity, pivot=args.pivot,
+                    language=args.language, bank=args.bank, intensity=args.intensity, pivot=args.pivot,
                     center=args.center)
         center = plan.switch_s if plan.switch_s is not None else plan.duration_s / 2
         indices = sorted({0, 1, round(center * FRAME_RATE), round(plan.duration_s * FRAME_RATE), FRAMES - 1})

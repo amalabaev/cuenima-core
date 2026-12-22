@@ -1,10 +1,30 @@
 # Estimate expression controls from paired activations
 
-This small experiment reproduces the arithmetic used to estimate expression
+The original export script reproduces the arithmetic used to estimate expression
 directions for the Qwen3-TTS talker. It starts **after activation capture**.
 Each group compares several acting instructions for the same speaker and line.
 Subtracting that group's ordinary reading removes any component shared by all
 its readings.
+
+## Learn the English bank
+
+The separate English experiment includes the capture code. It uses an exclusive Qwen3-TTS VoiceDesign 1.7B model in inference mode with BF16 and SDPA, the matching 12 Hz codec, and no weight updates. It relies on nonpublic functions in qwen-tts 0.1.1. Use a dedicated instance, since the helper intercepts its talker generation call during prompt construction. The model and prompts are caller-supplied.
+
+Ten synthetic English calibration lines each supplied a neutral Base WAV and text. Two descriptions per line give 20 matched groups with 32 English instructions each. The same WAV prefix is reused across the two descriptions for that line. That makes ten independent source lines, not twenty speakers. `capture_english.PORTRAITS` lists the four fictional descriptions. Group a used a synthetic female voice, group b a synthetic male voice.
+
+For each 24 kHz mono input, find the first 10 ms frame above 8% of the 95th percentile frame RMS and keep up to 40 ms of preceding context. Encode the resulting audio with `api.model.speech_tokenizer.encode(audio, sr=24000).audio_codes[0][:12]`. Call `capture_group(api, text, portrait, codes)` inside `torch.inference_mode()` and store its returned labels and activations using the NPZ schema below. The 12 codes are a fixed input to every style in the group. Capture produces layer summaries, not 640 rendered recordings. Use only audio you have permission to process. Keep the raw summaries outside the repository.
+
+From the repository root, supply the group files explicitly, in place of the illustrative paths below. The fitter sorts paths before accumulation.
+
+```sh
+python research/fit_english.py --output candidate.npz group01.npz group02.npz
+```
+
+After paired subtraction and averaging, each English vector receives a scalar rescaling per phase using the corresponding original norm. No French vector coordinates are added. The neutral vector is zero. For dry irony we use the mean of three sarcastic readings minus 0.55 times the sincere contrast, scaled to 1.22 times the old norm. Embarrassment uses 0.6 times awkward_3 plus 0.4 times awkward_2 minus 0.65 times the confident contrast, scaled to 1.23 times the old norm. The remaining active controls use the paired English mean and unit relative norm. The settings were selected from four development lines before the comparison set. The learned direction and the effective dose both change on those two controls.
+
+The fitter accepts a small set of groups for exploration. Such runs do not recreate the bundled bank. Reproducing the exact archive requires the original local prefixes, group order, runtime and environment. The package verifies specific files by digest and does not automatically activate experimental exports.
+
+The second series uses `--dry-only` with the same groups and reference. Its single optional control combines 0.65 irony_2, 0.35 ironique, −0.58 sincere and 0.22 fatigue, using 1.35 times the previous phase norms. In the runtime it replaces only the irony row in a fresh copy of the English bank.
 
 ## Run the synthetic example
 

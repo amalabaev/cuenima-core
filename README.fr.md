@@ -1,6 +1,6 @@
 # Cuenima Core
 
-[English](README.md) · `cuenima-core` · Version `0.2.0.dev0` · Python 3.11 ou supérieur
+[English](README.md) · `cuenima-core` · Version `0.2.0.dev1` · Python 3.11 ou supérieur
 
 Choisissez deux intentions de jeu et le mot où la voix doit basculer. Examinez la courbe sur le processeur ou appliquez-la à une génération locale de Qwen3-TTS 12Hz 1.7B Base.
 
@@ -45,9 +45,27 @@ print(sorted(ENGLISH_DIRECTIONS))
 
 Le français reste la langue par défaut. Pour l’anglais, précisez `language="en"` et utilisez de préférence une référence en anglais avec sa transcription. La commande accepte `--language en` ou `--language fr`. L’API accepte aussi les noms `English` et `French`. Une autre valeur déclenche une erreur.
 
-Les 26 noms anglais correspondent aux mêmes paramètres que les clés françaises. L’estimation anglaise tient compte des syllabes, des mots courts, des contractions, des nombres et des pauses. Un mot comme « can » ne sélectionne pas « can’t ». La consigne fixe un repère approximatif. Les directions ont été calculées sur du français. Leur effet peut varier en anglais. Les fichiers audio de la démo intégrée restent en français.
+Les 26 noms anglais reprennent les clés des intentions françaises. L’estimation anglaise tient compte des syllabes, des mots courts, des contractions, des nombres et des pauses. Un mot comme « can » ne sélectionne pas « can’t ». La consigne fixe un repère approximatif. Les directions anglaises proviennent de consignes et de débuts de répliques en anglais. L’intention neutre ne modifie rien. Parmi les 25 autres, l’ironie et la gêne utilisent chacune plusieurs consignes. Le suivi du mot conserve son étalonnage initial. Les fichiers audio de la démo intégrée restent en français.
 
 Le fragment exporté par `to_studio()` conserve le champ `language` pour l’anglais. Lisez-le avec Core 0.2 ou ultérieur. Les anciens lecteurs qui ignorent ce champ risquent de produire une voix française.
+
+### Comparer les deux jeux de directions
+
+`language="en"` sélectionne la langue, le rythme et les nouvelles directions anglaises. Ajoutez `bank="fr"` pour conserver les anciennes directions sur le même texte anglais. Depuis les sources, lancez cet exemple dans votre environnement Qwen, avec un portrait anglophone autorisé.
+
+```python
+import torch
+from examples.compare import compare_banks
+
+test = Plan("You're still recording, aren't you?", "dry_irony", "embarrassment",
+            pivot="aren't", intensity=63, language="en")
+avant, apres = compare_banks(api, prompt, test, reset_seed=torch.manual_seed,
+                             seed=42, live=True)
+```
+
+Ces deux prises sont dirigées en anglais. La fonction `compare` permet de comparer le résultat avec une prise sans intervention. Pour essayer les anciennes directions hors connexion, ajoutez `--language en --bank fr`. L’API refuse les directions anglaises sur une réplique française. Les [essais](VALIDATION.md) précisent les limites observées.
+
+Pour une ironie plus appuyée, essayez `Plan("Wow, you're a real genius.", "dry_irony", language="en", bank="en-dry", intensity=72)`. Cette option expérimentale remplace uniquement la direction d’ironie. Écoutez les deux versions, car les pauses peuvent s’allonger et le timbre changer.
 
 ## Préparer une direction
 

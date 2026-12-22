@@ -20,8 +20,15 @@ WIDTH = 2048
 _PALETTE_SHA256 = "15982502fe2125d403b729ded8e81b65328fc85e1de629b726526d13a491b874"
 
 
+_BANKS = {
+    "en-dry": ("irony_en.npz", 77_169, "1727ab79b585e48ee14c29be0db1d5a31557824e5b3b1e0494ddd080ec642e07"),
+    "fr": ("nuances.npz", 1_670_561, _PALETTE_SHA256),
+    "en": ("nuances_en.npz", 1_846_783, "68f21be17ee88a7c608698162bd4e0f0ab3b29dc488383f94edd6ce4e8b0428c"),
+}
+
+
 def _array(archive, name, dtype, shape, itemsize):
-    # Only the exact version-1 NPY layouts of the verified studio archive.
+    # Only the exact version-1 NPY layouts of the verified archives.
     data = archive.read(name + ".npy")
     if data[:8] != b"\x93NUMPY\x01\x00":
         raise ValueError("Unexpected NPY version.")
@@ -35,19 +42,21 @@ def _array(archive, name, dtype, shape, itemsize):
     return raw
 
 
-def _read_bank(path):
-    if not path.is_file() or path.stat().st_size != 1_670_561:
+def _read_bank(path, language="fr"):
+    _, size, digest = _BANKS[language]
+    if not path.is_file() or path.stat().st_size != size:
         raise ValueError("Missing or incomplete acting palette.")
     payload = path.read_bytes()
-    if sha256(payload).hexdigest() != _PALETTE_SHA256:
+    if sha256(payload).hexdigest() != digest:
         raise ValueError("Acting palette checksum mismatch.")
-    count = len(PALETTE)
+    expected = {"ironique"} if language == "en-dry" else set(PALETTE)
+    count = len(expected)
     with ZipFile(BytesIO(payload)) as archive:
         layers = unpack("<5i", _array(archive, "couches", "<i4", (5,), 4))
         raw_names = _array(archive, "noms", "<U12", (count,), 48)
         names = [bytes(raw_names[i:i+48]).decode("utf-32-le").rstrip("\0")
                  for i in range(0, len(raw_names), 48)]
-        if layers != LAYERS or set(names) != set(PALETTE):
+        if layers != LAYERS or set(names) != expected:
             raise ValueError("Unexpected acting layers or labels.")
         values = array("f")
         if values.itemsize != 4:
@@ -60,9 +69,17 @@ def _read_bank(path):
     return {name: index for index, name in enumerate(names)}, values
 
 
-@lru_cache(maxsize=1)
-def _bank():
-    return _read_bank(Path(__file__).with_name("nuances.npz"))
+@lru_cache(maxsize=3)
+def _bank(language="fr"):
+    index, values = _read_bank(Path(__file__).with_name(_BANKS[language][0]), language)
+    if language == "en-dry":
+        # A distinct copy keeps normal and experimental calls independent.
+        base_index, base_values = _bank("en")
+        offset = base_index["ironique"] * len(values)
+        merged = base_values[:]
+        merged[offset:offset + len(values)] = values
+        return base_index, merged
+    return index, values
 
 
 def mix(plan, layer, step, gains=None):
@@ -73,7 +90,7 @@ def mix(plan, layer, step, gains=None):
     a, b = plan.gains[step] if gains is None else gains
     if not a and not b:
         return array("f", [0]) * WIDTH
-    index, values = _bank()
+    index, values = _bank(plan.direction_bank)
     # Axes in the source file are direction, initial/later phase, layer, channel.
     inner = (int(step != 0) * len(LAYERS) + LAYERS.index(layer)) * WIDTH
     stride = 2 * len(LAYERS) * WIDTH

@@ -14,11 +14,17 @@ The package adapts the following parts of Cuenima Studio (originally Petites sc√
 
 The target in the local inventory is [Qwen3-TTS 12Hz 1.7B Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/tree/fd4b254389122332181a7c3db7f27e918eec64e3) by the Qwen team. The recorded Python package is `qwen-tts` 0.1.1. The Qwen models, model implementation, reference prompts, audio and original experimental recordings are excluded from the wheel. Listening examples are distributed separately in the source repository. The model identifiers describe provenance and compatibility. The Cuenima contributors license their software, original tracking coefficients and rights in the calculated direction bank under Apache 2.0. This does not license the upstream models. The duration profile has separate terms below.
 
-The 26 directions comprise 22 direct contrasts and four blends derived from the same two local experimental banks. Cuenima retained two positions on five layers. The Git demo uses a fictional voice designed with [VoxCPM2 by OpenBMB](https://huggingface.co/openbmb/VoxCPM2/tree/7936080b41163874f38610f46f438e2c0757f9fd). The Qwen and VoxCPM2 model cards identify Apache 2.0.
+The 26 French directions comprise 22 direct contrasts and four blends derived from the same two local experimental banks. Cuenima retained two positions on five layers. The Git demo uses a fictional voice designed with [VoxCPM2 by OpenBMB](https://huggingface.co/openbmb/VoxCPM2/tree/7936080b41163874f38610f46f438e2c0757f9fd). The Qwen and VoxCPM2 model cards identify Apache 2.0.
+
+## English direction bank
+
+`nuances_en.npz` contains paired VoiceDesign activation differences computed locally from English text, English instructions and neutral synthetic English audio prefixes. It is original Cuenima work using the model revisions above. SHA-256 `68f21be17ee88a7c608698162bd4e0f0ab3b29dc488383f94edd6ce4e8b0428c`. There are 25 active controls and a zero baseline. Two controls combine several contrasts. The original French bank determines scalar phase norms only. The same Apache-2.0 terms apply to the contributors' rights in these controls. No voice prompts or raw layer activations are distributed.
+
+The optional `irony_en.npz` replaces one direction using the same English groups. SHA-256 `1727ab79b585e48ee14c29be0db1d5a31557824e5b3b1e0494ddd080ec642e07`. It carries the same terms as the English bank.
 
 ## English duration estimator
 
-`_timing_en.py` is original Apache-2.0 code. Its rules were calibrated with ten synthetic English lines from two fictional voices designed locally with the VoiceDesign model above, then generated with Base. No external English corpus, pronunciation dictionary, reference recording or additional learned model is included. English uses the same direction bank and tracking coefficients described above.
+`_timing_en.py` is original Apache-2.0 code. Its rules were calibrated with ten synthetic English lines from two fictional voices designed locally with the VoiceDesign model above, then generated with Base. No external English corpus, pronunciation dictionary or reference recording is included. English keeps the original tracking coefficients.
 
 ## French duration estimator
 

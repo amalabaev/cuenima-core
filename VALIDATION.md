@@ -1,6 +1,42 @@
 # Local validation
 
-## English development preview · 0.2.0.dev0
+## English controls · 0.2.0.dev1
+
+`language="en"` now selects directions calculated on English prompts and speech prefixes. `bank="fr"` on an English plan reproduces the earlier French-derived controls with the English clock. `bank="en-dry"` selects the experimental irony variation. Neither changes the spoken language. The control scales differ on irony and embarrassment. Comparing these presets measures their overall effect, including scale.
+
+### Comparison procedure
+
+We estimated controls from 20 groups built on the ten neutral calibration lines described below, each with two portrait descriptions, 32 instructions and an identical 12-frame prefix within a group. We listened to four separate development lines to pick the two focus recipes. VoiceDesign and Base model weights remained unchanged. The unmodified tracking coefficients and French norms still influence steering. These results concern two fictional US English voices involved in calibration. They do not measure performance on unseen speakers.
+
+The first series used the same text, prompt, seed, intensity and decoding options across the original directions, English directions and unsteered Qwen. Both directed versions tracked the pivot when present. The first six pairs below use seed 42, the next three seed 93, and the last three seed 42. A is the female voice and B the male voice. The last three lines repeat previous smoke tests, as does the question about recording. Other evaluation lines were kept separate from fitting and development.
+
+| Line | Voice | Direction | Pivot | Intensity |
+| --- | --- | --- | --- | --- |
+| Great. Another meeting about meetings. | A, B | dry_irony | — | 72 |
+| I didn't realize my mic was on. | A, B | embarrassment | — | 72 |
+| You're still recording, aren't you? | A, B | dry_irony → embarrassment | aren't | 63 |
+| Well, that was incredibly helpful. | B | dry_irony | — | 75 |
+| I sent that to the whole office. | A | embarrassment | — | 75 |
+| Brilliant idea. Oh, you're his boss. | B | dry_irony → embarrassment | Oh | 76 |
+| I thought it was a burglar. It's just the cat. | B | fear → relief | It's | 72 |
+| We got the tickets! Wait, that's for yesterday. | B | enthusiasm → disappointment | Wait | 48 |
+| Shh, she's coming. Hide the cake! | A | secret → fear | Hide | 60 |
+
+An exploratory model listening pass on 12 level-matched pairs, with the direction label hidden and the neutral reference separate, preferred the English direction on 6, the previous one on 5, and tied 1. The results split 1/2 on irony alone, 2/1 on embarrassment alone, 2/0 with one tie on transitions between them, and 1/2 on other directions. There is no independent human panel. The sample is small, some previous audio had been heard before, and the outputs can diverge due to sampling.
+
+Both banks returned six crossings out of six pivot cases. Mean absolute distance to the Whisper Base word estimate was 0.140 s for the older controls and 0.237 s for English controls. On “Oh” the English tracker reported 2.88 s, Whisper placed it at 2.18 s during a quiet interval and the audio rose again near 2.86 s. This discrepancy illustrates why neither number is a reliable timing label. French directed demo files remained byte-identical in both regression checks. The four repeated English comparisons reproduced all eight original unsteered and legacy-directed WAVs.
+
+### Second exploratory series
+
+We then tried a drier, optional English direction on three new lines spoken by both voices at 72%. “Perfect. My flight is delayed again.” (seed 37) and “Wow, you're a real genius.” (seed 86) used constant irony. “Excellent choice. Sorry, I didn't see you there.” (seed 55) switched to embarrassment on “Sorry”. A three-way listening pass favored the drier alternative three times, the standard English setting twice and the legacy one once. The drier setting changed the female speaker's timbre markedly on the third line. It remains opt-in. A single sample on the last untreated male reference reached full scale. A fixed gain of 0.94 was applied before PCM16 export. No audio was trimmed.
+
+Across both series, full-window Whisper Base recovered the requested English words after case and punctuation normalization on 57 of 60 files. The remaining three differed by the whispered “Shh”. Transcription does not establish naturalness, voice preservation or the perceived emotion. All private trial audio stays outside the package.
+
+### En français
+
+La préversion dev1 utilise les directions anglaises pour une réplique anglaise. Pour la comparer au réglage précédent, gardez `language="en"` et ajoutez `bank="fr"`. Le réglage facultatif `bank="en-dry"` accentue l’ironie et peut modifier le timbre. Les deux séries sont exploratoires. Les préférences d’un modèle à l’écoute ne remplacent pas celles d’un public.
+
+## English development preview · 0.2.0.dev0 (historical baseline)
 
 This is a small engineering trial with fictional voices. No listening panel or statistical test establishes preference. The directions and attention model are unchanged from the French bank. The current demo files in the repository illustrate French.
 

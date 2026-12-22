@@ -1,6 +1,13 @@
 # Changes
 
-## 0.2.0.dev0 · Unreleased
+## 0.2.0.dev1 · Unreleased
+
+- Derive English directions from 20 matched prompt groups. Use them by default on English text, retaining the previous controls via `bank="fr"`. The French archive and default French behavior are unchanged.
+- Add `compare_banks`, research scripts for capture and fitting, and integrity tests for the additional archive.
+
+- Offer the optional English-only `en-dry` variant for stronger deadpan delivery. Listen for timbre drift.
+
+## 0.2.0.dev0 · Local baseline
 
 - Add experimental English timing, explicit language selection and 26 English direction aliases. Existing French calls still default to French.
 - Route both sides of a comparison through the selected Qwen language. Keep contractions intact for English pivots.

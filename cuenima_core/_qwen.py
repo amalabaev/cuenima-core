@@ -36,7 +36,7 @@ def steer(api, plan: Plan, *, follow=None, rotary=None):
     width = getattr(getattr(talker, "config", None), "hidden_size", None)
     if width != WIDTH or len(layers) != 28:
         raise ValueError("Expected the Qwen3-TTS 12Hz 1.7B Base talker with 28 layers and width 2048.")
-    _bank()  # Verify the data before changing the execution of any layer.
+    _bank(plan.direction_bank)  # Verify the data before changing the execution of any layer.
     position = 0
     trace = Trace()
     observer = None

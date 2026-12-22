@@ -5,7 +5,7 @@ The default license for this repository is [Apache 2.0](LICENSE). Commercial use
 | Files | SPDX identifier | Scope |
 | --- | --- | --- |
 | Original Python code, research exporter, tests, build files, technical docs, player software and styles | Apache-2.0 | Include the license, retain applicable notices and mark changed files. |
-| `cuenima_core/nuances.npz` and the original tracking coefficients | Apache-2.0 | Cuenima's rights in the calculated controls. No upstream checkpoint is supplied. |
+| `cuenima_core/nuances.npz`, `cuenima_core/nuances_en.npz`, `cuenima_core/irony_en.npz` and the original tracking coefficients | Apache-2.0 | Cuenima's rights in the calculated controls. No upstream checkpoint is supplied. |
 | `cuenima_core/poids_debit.json` | [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt) | French duration profile adapted from SUMM-RE. Keep attribution, source, license and change information. Share adaptations of this profile under the same terms. |
 | Ten WAVs under `demo/audio/`, their spoken lines, the waveform data in `demo/sounds.js` and the original character illustrations in the player | [CC-BY-4.0](LICENSES/CC-BY-4.0.txt) | Credit **Cuenima contributors — Cuenima Core listening demo**, include a [license link](https://creativecommons.org/licenses/by/4.0/), retain [source credits](demo/README.md) and indicate changes. The player code stays Apache-2.0. |
 
@@ -17,4 +17,4 @@ Cuenima contributors offer only rights they hold. Neither a trademark license fo
 
 ## En français
 
-Le code, la documentation technique et nos droits sur les 26 directions sont sous Apache 2.0. Le profil de durée adapté de SUMM-RE reste sous CC BY-SA 4.0. Les médias de démonstration identifiés dans le tableau sont sous CC BY 4.0. Conserve les crédits, les liens de licence et les indications de modification. La marque Cuenima reste réservée.
+Le code, la documentation technique et nos droits sur les deux jeux de 26 directions sont sous Apache 2.0. Le profil de durée adapté de SUMM-RE reste sous CC BY-SA 4.0. Les médias de démonstration identifiés dans le tableau sont sous CC BY 4.0. Conserve les crédits, les liens de licence et les indications de modification. La marque Cuenima reste réservée.

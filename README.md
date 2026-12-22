@@ -1,6 +1,6 @@
 # Cuenima Core
 
-[Français](README.fr.md) · `cuenima-core` · Version `0.2.0.dev0` · Python 3.11+
+[Français](README.fr.md) · `cuenima-core` · Version `0.2.0.dev1` · Python 3.11+
 
 Direct emotional transitions in Qwen3-TTS. Choose two acting directions and the exact word where the delivery should change. French is the default. English support is experimental. Inspect the resulting curve on a CPU or apply it to one generation on an existing Qwen3-TTS 12Hz 1.7B Base model.
 
@@ -45,9 +45,27 @@ print(sorted(ENGLISH_DIRECTIONS))
 
 Use `language="en"` and an English reference with its transcript. French remains the default. The CLI accepts `--language en` or `--language fr`. The Python API also accepts `English` and `French`. Other language values raise an error.
 
-All 26 English aliases map to the same stable vector keys. The new English estimate considers syllables, contractions, reduced words, numbers and punctuation. A cue on “can” skips “can’t”. The cue identifies a target, with approximate timing. The direction vectors were derived on French lines. Their effect may vary in English. The bundled audio demo is in French.
+All 26 English aliases map to the same stable vector keys. The new English estimate considers syllables, contractions, reduced words, numbers and punctuation. A cue on “can” skips “can’t”. The cue identifies a target, with approximate timing. English now uses directions estimated on English speech prefixes and English VoiceDesign prompts. The neutral key adds nothing. The other 25 controls include dedicated contrasts for dry irony and embarrassment. The attention tracker still uses the original calibration. The bundled audio demo is in French.
 
 `to_studio()` includes the `language` field for English. Use Core 0.2 or later for round trips. Older readers can ignore it and select French.
+
+### Compare the two direction banks
+
+`language="en"` selects English speech and English timing. It also selects the new English controls by default. To reproduce dev0, set `bank="fr"` on the same English plan. In a source checkout, run this inside your Qwen host with its own English voice prompt, model and seed reset function.
+
+```python
+import torch
+from examples.compare import compare_banks
+
+test = Plan("You're still recording, aren't you?", "dry_irony", "embarrassment",
+            pivot="aren't", intensity=63, language="en")
+old, new = compare_banks(api, prompt, test, reset_seed=torch.manual_seed,
+                         seed=42, live=True)
+```
+
+Both takes use English with active direction. The separate `compare` helper uses an untreated first take. The offline CLI also accepts `--language en --bank fr` for the legacy controls. Selecting English controls for French text raises a validation error. See [validation](VALIDATION.md) for the actual comparisons and limits.
+
+For a more exaggerated deadpan reading, try `Plan("Wow, you're a real genius.", "dry_irony", language="en", bank="en-dry", intensity=72)`. This experimental option replaces the irony vector only. It can introduce long pauses or a change in vocal identity. Compare with the default before keeping a take.
 
 ## Plan a line
 

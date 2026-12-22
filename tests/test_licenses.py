@@ -37,6 +37,8 @@ class LicenseTests(TestCase):
                     self.assertEqual(whl.read(build.INFO + "/licenses/" + name), (ROOT / name).read_bytes())
                 self.assertIn("cuenima_core/poids_debit.json", whl.namelist())
                 self.assertIn("cuenima_core/nuances.npz", whl.namelist())
+                self.assertIn("cuenima_core/nuances_en.npz", whl.namelist())
+                self.assertIn("cuenima_core/irony_en.npz", whl.namelist())
                 self.assertIn("cuenima_core/_timing_en.py", whl.namelist())
                 self.assertIn("cuenima_core/_review.py", whl.namelist())
                 self.assertFalse(any(n.endswith((".wav", ".mp3", ".safetensors")) for n in whl.namelist()))

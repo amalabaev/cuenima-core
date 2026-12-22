@@ -7,4 +7,4 @@ from ._review import review_gaps
 from ._tracking import Trace
 
 __all__ = ["ENGLISH_DIRECTIONS", "FRAME_RATE", "FRAMES", "LAYERS", "PALETTE", "Plan", "Trace", "review_gaps", "steer"]
-__version__ = "0.2.0.dev0"
+__version__ = "0.2.0.dev1"
