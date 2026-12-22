@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""French cue timing and interpolation adapted from atelier2.expression."""
+"""French and English cue timing and interpolation adapted from atelier2.expression."""
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -38,6 +38,29 @@ _DIRECTIONS = {
 PALETTE = MappingProxyType({key: spec[0] for key, spec in _DIRECTIONS.items()})
 
 
+# Public aliases resolve to the stable keys used by the vector bank.
+ENGLISH_DIRECTIONS = MappingProxyType({
+    "neutral": "conversation", "smile": "sourire", "knowing": "complice",
+    "anger": "agacement", "impatience": "impatient", "hushed": "confidence",
+    "secret": "secret", "choked_up": "fragile", "disappointment": "decu",
+    "tenderness": "tendre", "dry_irony": "ironique", "surprise": "surprise",
+    "calling": "appel", "hesitation": "doute", "fear": "peur",
+    "relief": "soulagement", "fatigue": "fatigue", "embarrassment": "excuse",
+    "cold": "froid", "restrained_anger": "contenu", "enthusiasm": "enthousiasme",
+    "rushed": "bouscule", "laugh": "rire", "sob": "sanglot", "panic": "panique",
+    "icy": "glace",
+})
+_LANGUAGES = {"fr": "fr", "french": "fr", "en": "en", "english": "en"}
+
+
+def _direction(key):
+    if isinstance(key, str):
+        canonical = ENGLISH_DIRECTIONS.get(key, key)
+        if canonical in PALETTE:
+            return canonical
+    raise ValueError("Unknown direction. Choose a key from PALETTE or ENGLISH_DIRECTIONS.")
+
+
 @lru_cache(maxsize=1)
 def _check_timing():
     data = Path(__file__).with_name("poids_debit.json")
@@ -57,20 +80,33 @@ def _number(name, value, low, high):
     return round(value, 2)
 
 
-def _timing(text, pivot, center):
-    _check_timing()
-    median = estimer(text)["mediane_s"] or 1.2
-    duration = median * 1.15 + 0.08 + 0.18 * text.count("…") + 0.09 * text.count(",")
-    duration = max(0.45, min(12.0, duration))
-    if pivot is not None:
-        flat = _plain(text)
-        matches = list(re.finditer(r"(?<!\w)" + re.escape(_plain(pivot)) + r"(?!\w)", flat))
-        if len(matches) != 1:
-            raise ValueError("The pivot must match exactly one whole word or phrase.")
-        prefix = flat[:matches[0].start()]
-        position = len(re.sub(r"\W", "", prefix)) / max(1, len(re.sub(r"\W", "", flat)))
-        switch = position * duration
+def _pivot_offset(text, pivot, language):
+    # English contractions are one word. "can" should not match "can't".
+    pattern = r"(?<!\w)" + re.escape(_plain(pivot)) + r"(?!\w)"
+    if language == "en":
+        pattern = r"(?<!\w')" + pattern + r"(?!'\w)"
+    matches = list(re.finditer(pattern, _plain(text)))
+    if len(matches) != 1:
+        raise ValueError("The pivot must match exactly one whole word or phrase.")
+    return matches[0].start()
+
+
+def _timing(text, pivot, center, language):
+    offset = _pivot_offset(text, pivot, language) if pivot is not None else None
+    if language == "en":
+        from ._timing_en import estimate
+        duration, switch = estimate(text, offset)
+        duration = max(0.45, min(12.0, duration))
     else:
+        _check_timing()
+        median = estimer(text)["mediane_s"] or 1.2
+        duration = median * 1.15 + 0.08 + 0.18 * text.count("…") + 0.09 * text.count(",")
+        duration = max(0.45, min(12.0, duration))
+        if offset is not None:
+            flat = _plain(text)
+            position = len(re.sub(r"\W", "", flat[:offset])) / max(1, len(re.sub(r"\W", "", flat)))
+            switch = position * duration
+    if offset is None:
         switch = duration * (center if center is not None else 50) * 0.01
     return round(duration, 3), round(min(0.94 * duration, max(0.06, switch)), 3)
 
@@ -98,13 +134,14 @@ class Plan:
     """One utterance. Use one direction or crossfade to a second direction.
 
     The pivot is a unique word or phrase. Alternatively, center gives a
-    percentage of estimated duration. Both refer to the original French text.
+    percentage of estimated duration. Both refer to the original text. Set language="en" for English.
     """
 
     text: str
     start: str = "conversation"
     end: str | None = None
     _: KW_ONLY
+    language: str = "fr"
     intensity: float = 68
     pivot: str | None = None
     center: float | None = None
@@ -118,13 +155,14 @@ class Plan:
             raise ValueError("Use a spoken line of 1 to 165 characters with at least one letter.")
         if any(c in text for c in ("<|", "|>", "\x00", "\u202e")) or any(ord(c) < 32 for c in text):
             raise ValueError("Unexpected control character or model delimiter.")
-        end = self.start if self.end is None else self.end
-        for value in (self.start, end):
-            if not isinstance(value, str) or value not in PALETTE:
-                raise ValueError("Unknown direction. Choose a key from PALETTE.")
+        if not isinstance(self.language, str) or self.language.lower() not in _LANGUAGES:
+            raise ValueError("Supported languages are fr (French) and en (English).")
+        language = _LANGUAGES[self.language.lower()]
+        start = _direction(self.start)
+        end = start if self.end is None else _direction(self.end)
         intensity = _number("intensity", self.intensity, 0, 100)
         center, pivot = self.center, self.pivot
-        if self.start == end and (pivot is not None or center is not None):
+        if start == end and (pivot is not None or center is not None):
             raise ValueError("A transition requires two different directions.")
         if pivot is not None:
             if center is not None:
@@ -132,9 +170,11 @@ class Plan:
             if not isinstance(pivot, str) or not 1 <= len(pivot.strip()) <= 40 or not any(c.isalnum() for c in pivot):
                 raise ValueError("Use a word or phrase of at most 40 characters as pivot.")
             pivot = pivot.strip()
-        elif self.start != end:
+        elif start != end:
             center = _number("center", 50 if center is None else center, 5, 95)
-        duration, switch = _timing(text, pivot, center)
+        duration, switch = _timing(text, pivot, center, language)
+        object.__setattr__(self, "language", language)
+        object.__setattr__(self, "start", start)
         object.__setattr__(self, "text", text)
         object.__setattr__(self, "end", end)
         object.__setattr__(self, "pivot", pivot)
@@ -145,6 +185,11 @@ class Plan:
         object.__setattr__(self, "gains", tuple(_curve(self.start, end, intensity, duration, switch)))
 
     @property
+    def qwen_language(self) -> str:
+        """Language value to pass to Qwen for the spoken text."""
+        return {"fr": "French", "en": "English"}[self.language]
+
+    @property
     def spoken_text(self) -> str:
         """Use this exact studio-normalized string for generation and token offsets."""
         text = self.text.replace("’", "'").replace("…", "...").replace("«", "").replace("»", "")
@@ -152,20 +197,21 @@ class Plan:
 
     @classmethod
     def from_studio(cls, row: Mapping) -> Plan:
-        """Read a public Scene.json line. Only text and expression affect the plan."""
+        """Read a public Scene.json line. language defaults to French for older scenes."""
         if not isinstance(row, Mapping) or "text" not in row:
             raise ValueError("Expected a studio line with text.")
+        language = row.get("language", "fr")
         spec = row.get("expression")
         if spec is None:
-            return cls(row["text"], intensity=0)
+            return cls(row["text"], intensity=0, language=language)
         if isinstance(spec, str):
-            return cls(row["text"], spec)
+            return cls(row["text"], spec, language=language)
         if (not isinstance(spec, Mapping) or "debut" not in spec
                 or set(spec) - {"debut", "fin", "dose", "pivot", "centre"}
                 or any(spec[key] is None for key in spec)):
             raise ValueError("Invalid studio expression.")
         return cls(row["text"], spec["debut"], spec.get("fin"), intensity=spec.get("dose", 68),
-                   pivot=spec.get("pivot"), center=spec.get("centre"))
+                   pivot=spec.get("pivot"), center=spec.get("centre"), language=language)
 
     def to_studio(self) -> dict:
         """Return a new JSON-safe fragment for merging into a studio line."""
@@ -174,7 +220,10 @@ class Plan:
             spec["pivot"] = self.pivot
         elif self.center is not None:
             spec["centre"] = self.center
-        return {"text": self.text, "expression": spec}
+        row = {"text": self.text, "expression": spec}
+        if self.language != "fr":
+            row["language"] = self.language
+        return row
 
     def vector(self, layer: int, step: int):
         """Return an independent array of 2,048 float32 offsets for one decoder step."""

@@ -18,7 +18,7 @@ def compare(api, prompt, plan, *, reset_seed, seed=42, live=False):
         raise TypeError("Expected a Plan.")
     if not any(a or b for a, b in plan.gains):
         raise ValueError("Choose an active direction for a comparison.")
-    neutral = Plan(plan.spoken_text, "conversation")
+    neutral = Plan(plan.text, "conversation", language=plan.language)
     if neutral.spoken_text != plan.spoken_text:
         raise ValueError("The two spoken texts must match.")
     reset_seed(seed)

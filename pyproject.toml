@@ -5,8 +5,8 @@ backend-path = ["."]
 
 [project]
 name = "cuenima-core"
-version = "0.1.0a0"
-description = "French acting plans and temporary decoder steering for Qwen3-TTS Base 1.7B"
+version = "0.2.0.dev0"
+description = "French and English acting plans and temporary decoder steering for Qwen3-TTS Base 1.7B"
 requires-python = ">=3.11"
 readme = "README.md"
 dependencies = []

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.0.dev0 · Unreleased
+
+- Add experimental English timing, explicit language selection and 26 English direction aliases. Existing French calls still default to French.
+- Route both sides of a comparison through the selected Qwen language. Keep contractions intact for English pivots.
+- Add optional `review_gaps` to flag restarts after silence for listening.
+- Exercise the bilingual planner, CLI, archive rebuild and matched generation. See [validation](VALIDATION.md) for listening limitations.
+
 ## 0.1.0a0 · 2026-12-22
 
 - Python 3.11+ planner with 26 French directions, one optional word cue and 184 interpolation steps.

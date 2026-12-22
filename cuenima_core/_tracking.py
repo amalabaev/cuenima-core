@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import math
 import re
 
-from ._plan import FRAME_RATE, _DIRECTIONS, _plain
+from ._plan import FRAME_RATE, _DIRECTIONS, _pivot_offset
 
 # One shared punctuation model, unchanged from the 178 development events.
 _PAUSE=(
@@ -38,12 +38,11 @@ class Trace:
     steps: int = 0
 
 
-def _locate(tokenizer, text, pivot):
-    phrase = _plain(pivot.replace("’", "'").replace("…", "..."))
-    matches = list(re.finditer(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", _plain(text)))
-    if len(matches) != 1 or matches[0].start() == 0:
+def _locate(tokenizer, text, pivot, language="fr"):
+    phrase = pivot.replace("’", "'").replace("…", "...").replace("«", "").replace("»", "")
+    offset = _pivot_offset(text, phrase, language)
+    if offset == 0:
         return None
-    offset = matches[0].start()
     offsets = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
     token = next((i for i, (_, stop) in enumerate(offsets) if stop > offset), None)
     if token is None or not 0 < token < len(offsets) <= 190:
@@ -160,7 +159,7 @@ def attach(api, plan, prompt, rotary, trace, cleanup):
         trace.reason = "Missing Qwen rotary helper."
         return None
     try:
-        location = _locate(api.processor.tokenizer, plan.spoken_text, plan.pivot)
+        location = _locate(api.processor.tokenizer, plan.spoken_text, plan.pivot, plan.language)
         ref_length = int(prompt.ref_code.shape[0])
         attention = api.model.talker.model.layers[3].self_attn
         norms = (attention.q_norm, attention.k_norm)

@@ -16,6 +16,10 @@ The target in the local inventory is [Qwen3-TTS 12Hz 1.7B Base](https://huggingf
 
 The 26 directions comprise 22 direct contrasts and four blends derived from the same two local experimental banks. Cuenima retained two positions on five layers. The Git demo uses a fictional voice designed with [VoxCPM2 by OpenBMB](https://huggingface.co/openbmb/VoxCPM2/tree/7936080b41163874f38610f46f438e2c0757f9fd). The Qwen and VoxCPM2 model cards identify Apache 2.0.
 
+## English duration estimator
+
+`_timing_en.py` is original Apache-2.0 code. Its rules were calibrated with ten synthetic English lines from two fictional voices designed locally with the VoiceDesign model above, then generated with Base. No external English corpus, pronunciation dictionary, reference recording or additional learned model is included. English uses the same direction bank and tracking coefficients described above.
+
 ## French duration estimator
 
 `_debit_fr.py` is the unchanged code of `prosodie/debit_fr.py`, renamed for the package. Its SPDX identifier is Apache-2.0. The [Apache License 2.0](LICENSE-APACHE-2.0.txt) accompanies it. The original arrangements and source attribution are preserved here for the one included timing model.

@@ -18,9 +18,11 @@ def generate(api, prompt, plan: Plan, *, live=False):
             pass
     text = plan.spoken_text
     limit = min(176, max(36, int(0.84 * len(text) + 33)))
+    if plan.language == "en":
+        limit = min(176, max(limit, int(18 * plan.duration_s + 26)))
     with steer(api, plan, follow=prompt if live else None, rotary=rotary) as trace:
         audio = api.generate_voice_clone(
-            text=[text], language=["French"], voice_clone_prompt=[prompt],
+            text=[text], language=[plan.qwen_language], voice_clone_prompt=[prompt],
             non_streaming_mode=True, max_new_tokens=limit, temperature=0.87,
             top_p=0.96, top_k=48, repetition_penalty=1.05,
         )

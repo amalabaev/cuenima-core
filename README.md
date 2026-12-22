@@ -1,10 +1,10 @@
 # Cuenima Core
 
-[Français](README.fr.md) · `cuenima-core` · Version `0.1.0a0` · Python 3.11+
+[Français](README.fr.md) · `cuenima-core` · Version `0.2.0.dev0` · Python 3.11+
 
-Direct emotional transitions in Qwen3-TTS. Choose two acting directions and the exact word where the delivery should change. Currently tested in French. Inspect the resulting curve on a CPU or apply it to one generation on an existing Qwen3-TTS 12Hz 1.7B Base model.
+Direct emotional transitions in Qwen3-TTS. Choose two acting directions and the exact word where the delivery should change. French is the default. English support is experimental. Inspect the resulting curve on a CPU or apply it to one generation on an existing Qwen3-TTS 12Hz 1.7B Base model.
 
-The package contains 26 directions, a French duration estimator and an optional causal word tracker. Planning, reading the vectors, running the demo and testing require only the Python standard library. Nothing downloads a model, starts a server or opens a microphone.
+The package contains 26 directions, language-specific duration estimates and an optional causal word tracker. Planning, reading the vectors, running the demo and testing require only the Python standard library. Nothing downloads a model, starts a server or opens a microphone.
 
 <!-- checkout -->
 **[Compare real outputs](demo/README.md)** · [Qwen Base](demo/audio/pivot-a.wav) · [Core on “Cache”](demo/audio/pivot-b.wav) · [Derive controls](research/README.md) · [Licensing](LICENSING.md)
@@ -18,6 +18,7 @@ From this directory, use the following commands. On Windows, `py -3.11` can repl
 
 ```sh
 python -B -S -X utf8 -m cuenima_core --pivot Cache
+python -B -S -X utf8 -m cuenima_core --language en --pivot Hide
 python -B -S -X utf8 -m unittest discover -s tests -v
 ```
 
@@ -30,6 +31,23 @@ python -m pip --disable-pip-version-check install --no-index --no-deps --no-buil
 ```
 
 The package uses an in-tree PEP 517 backend with no build requirements. For a wheel, use `python -m pip --disable-pip-version-check wheel --no-index --no-deps --no-build-isolation .`. Installation requires neither the studio tree nor any model package.
+
+## English dialogue · development preview
+
+```python
+from cuenima_core import Plan, ENGLISH_DIRECTIONS
+
+line = Plan("Shh, she's coming. Hide the cake!", "secret", "fear",
+            language="en", pivot="Hide", intensity=60)
+print(line.qwen_language, line.duration_s, line.switch_s)
+print(sorted(ENGLISH_DIRECTIONS))
+```
+
+Use `language="en"` and an English reference with its transcript. French remains the default. The CLI accepts `--language en` or `--language fr`. The Python API also accepts `English` and `French`. Other language values raise an error.
+
+All 26 English aliases map to the same stable vector keys. The new English estimate considers syllables, contractions, reduced words, numbers and punctuation. A cue on “can” skips “can’t”. The cue identifies a target, with approximate timing. The direction vectors were derived on French lines. Their effect may vary in English. The bundled audio demo is in French.
+
+`to_studio()` includes the `language` field for English. Use Core 0.2 or later for round trips. Older readers can ignore it and select French.
 
 ## Plan a line
 
@@ -67,7 +85,7 @@ prompt = api.create_voice_clone_prompt(
 print(trace.mode, trace.reason, trace.passage_s)
 ```
 
-To integrate directly, wrap exactly one call in `with steer(api, cue) as trace:` after importing `steer` from `cuenima_core`. Pass `text=[cue.spoken_text]`, `language=["French"]`, `voice_clone_prompt=[prompt]` and `non_streaming_mode=True`. For tracking, pass `follow=prompt` and `rotary=apply_multimodal_rotary_pos_emb` to `steer` as in the example. The tracker observes 16 heads in block 3. `trace.mode` is `tracking`, `timed` or `inactive`. Missing prerequisites before decoding select the timed curve and set `trace.reason`. A missing crossing leaves `trace.passage_s` at `None`. Malformed runtime state raises an error and removes the hooks.
+To integrate directly, wrap exactly one call in `with steer(api, cue) as trace:` after importing `steer` from `cuenima_core`. Pass `text=[cue.spoken_text]`, `language=[cue.qwen_language]`, `voice_clone_prompt=[prompt]` and `non_streaming_mode=True`. For tracking, pass `follow=prompt` and `rotary=apply_multimodal_rotary_pos_emb` to `steer` as in the example. The tracker observes 16 heads in block 3. `trace.mode` is `tracking`, `timed` or `inactive`. Missing prerequisites before decoding select the timed curve and set `trace.reason`. A missing crossing leaves `trace.passage_s` at `None`. Malformed runtime state raises an error and removes the hooks.
 
 ## Compare two takes
 
@@ -84,9 +102,11 @@ with torch.inference_mode():
 print(trace_a.mode, trace_b.mode)
 ```
 
+For an optional audio check, run `from cuenima_core import review_gaps` and inspect `review_gaps(wav_b[0], sr_b)`. Each pair marks the start and end of a quiet interval lasting at least 0.8 seconds followed by renewed sound. This review cue can include intentional pauses. It never trims audio.
+
 Listen for a change in timbre or dropped words as well as the intended emotion. Sampling can diverge even with the same seed. This helper changes the host random state. Reserve the model for both calls.
 
-Two [local integration comparisons](VALIDATION.md) produced audio on the target model, including a live cue. The automated suite remains independent of the runtime.
+The [local integration trials](VALIDATION.md) include both French and English comparisons. The automated suite remains independent of the runtime.
 
 ## Limits and provenance
 
@@ -98,4 +118,4 @@ See the [component notice](cuenima_core/NOTICE.md) for model provenance, the Apa
 
 ## Licensing
 
-[Software and direction bank](LICENSE) under Apache 2.0. The [duration profile](LICENSES/CC-BY-SA-4.0.txt) is CC BY-SA 4.0. Keep the [credits](NOTICE). The separate listening media in the Git repository are CC BY 4.0.
+[Software and direction bank](LICENSE) under Apache 2.0. The [French duration profile](LICENSES/CC-BY-SA-4.0.txt) is CC BY-SA 4.0. Keep the [credits](NOTICE). The separate listening media in the Git repository are CC BY 4.0.

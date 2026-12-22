@@ -1,10 +1,10 @@
 # Cuenima Core
 
-[English](README.md) · `cuenima-core` · Version `0.1.0a0` · Python 3.11 ou supérieur
+[English](README.md) · `cuenima-core` · Version `0.2.0.dev0` · Python 3.11 ou supérieur
 
 Choisissez deux intentions de jeu et le mot où la voix doit basculer. Examinez la courbe sur le processeur ou appliquez-la à une génération locale de Qwen3-TTS 12Hz 1.7B Base.
 
-Le paquet fournit 26 nuances, une estimation de durée du français et un suivi facultatif du mot pendant le décodage. La bibliothèque standard de Python suffit pour la démonstration, les vecteurs et les tests. Le composant ne télécharge aucun modèle et n’ouvre ni serveur ni microphone.
+Le paquet fournit 26 nuances, un estimateur de durée par langue (français et anglais expérimental) et un suivi facultatif du mot pendant le décodage. La bibliothèque standard de Python suffit pour la démonstration, les vecteurs et les tests. Le composant ne télécharge aucun modèle et n’ouvre ni serveur ni microphone.
 
 <!-- checkout -->
 **[Comparer les prises réelles](demo/README.md)** · [Qwen Base](demo/audio/pivot-a.wav) · [Core sur « Cache »](demo/audio/pivot-b.wav) · [Calcul des vecteurs](research/README.md) · [Licences](LICENSING.md)
@@ -18,6 +18,7 @@ Ouvrez `demo/index.html` en local pour le lecteur bilingue. Les deux premières 
 
 ```sh
 python -B -S -X utf8 -m cuenima_core --pivot Cache
+python -B -S -X utf8 -m cuenima_core --language en --pivot Hide
 python -B -S -X utf8 -m unittest discover -s tests -v
 ```
 
@@ -30,6 +31,23 @@ python -m pip --disable-pip-version-check install --no-index --no-deps --no-buil
 ```
 
 La construction PEP 517 utilise uniquement des fichiers locaux et la bibliothèque standard. Pour obtenir une roue réinstallable, utilisez `python -m pip --disable-pip-version-check wheel --no-index --no-deps --no-build-isolation .`. Le studio et les modèles restent indépendants du paquet.
+
+## Répliques en anglais · version de développement
+
+```python
+from cuenima_core import Plan, ENGLISH_DIRECTIONS
+
+line = Plan("Shh, she's coming. Hide the cake!", "secret", "fear",
+            language="en", pivot="Hide", intensity=60)
+print(line.qwen_language, line.duration_s, line.switch_s)
+print(sorted(ENGLISH_DIRECTIONS))
+```
+
+Le français reste la langue par défaut. Pour l’anglais, précisez `language="en"` et utilisez de préférence une référence en anglais avec sa transcription. La commande accepte `--language en` ou `--language fr`. L’API accepte aussi les noms `English` et `French`. Une autre valeur déclenche une erreur.
+
+Les 26 noms anglais correspondent aux mêmes paramètres que les clés françaises. L’estimation anglaise tient compte des syllabes, des mots courts, des contractions, des nombres et des pauses. Un mot comme « can » ne sélectionne pas « can’t ». La consigne fixe un repère approximatif. Les directions ont été calculées sur du français. Leur effet peut varier en anglais. Les fichiers audio de la démo intégrée restent en français.
+
+Le fragment exporté par `to_studio()` conserve le champ `language` pour l’anglais. Lisez-le avec Core 0.2 ou ultérieur. Les anciens lecteurs qui ignorent ce champ risquent de produire une voix française.
 
 ## Préparer une direction
 
@@ -67,7 +85,7 @@ prompt = api.create_voice_clone_prompt(
 print(trace.mode, trace.reason, trace.passage_s)
 ```
 
-Pour une intégration directe, importez `steer` depuis `cuenima_core` puis encadrez un seul appel du moteur par `with steer(api, cue) as trace:`. Passez au moteur `text=[cue.spoken_text]`, `language=["French"]`, `voice_clone_prompt=[prompt]` et `non_streaming_mode=True`. Le suivi ajoute à `steer` les arguments `follow=prompt` et `rotary=apply_multimodal_rotary_pos_emb`, comme dans l’exemple.
+Pour une intégration directe, importez `steer` depuis `cuenima_core` puis encadrez un seul appel du moteur par `with steer(api, cue) as trace:`. Passez au moteur `text=[cue.spoken_text]`, `language=[cue.qwen_language]`, `voice_clone_prompt=[prompt]` et `non_streaming_mode=True`. Le suivi ajoute à `steer` les arguments `follow=prompt` et `rotary=apply_multimodal_rotary_pos_emb`, comme dans l’exemple.
 
 Le suivi observe seize têtes d’attention du bloc 3. `trace.mode` vaut `tracking` pour le suivi, `timed` pour l’estimation et `inactive` en l’absence de contrôle. Si un prérequis manque avant le décodage, la courbe estimée reste disponible et `trace.reason` explique le repli. Sans franchissement observé, `trace.passage_s` vaut `None`. Une incompatibilité détectée pendant la génération provoque une erreur et le retrait des interventions temporaires.
 
@@ -86,9 +104,11 @@ with torch.inference_mode():
 print(trace_a.mode, trace_b.mode)
 ```
 
+Pour repérer les reprises de son après une pause, importez `review_gaps` depuis `cuenima_core` et examinez `review_gaps(wav_b[0], sr_b)`. Chaque paire indique le début et la fin d’une plage calme d’au moins 0,8 seconde suivie d’un son. Une pause peut être volontaire. L’outil laisse le signal intact.
+
 Surveillez les changements de timbre et les mots avalés. À graine égale, les tirages peuvent diverger. Cette fonction modifie l’état du générateur aléatoire. Réservez le modèle pour les deux appels.
 
-Deux [comparaisons locales](VALIDATION.md) ont produit du son sur le modèle cible, dont une avec suivi du mot en direct. La suite automatique reste autonome.
+Les [essais sur le modèle réel](VALIDATION.md) incluent des paires françaises et anglaises. La suite automatique reste autonome.
 
 ## Limites et origines
 
@@ -100,4 +120,4 @@ La [notice d’attribution](cuenima_core/NOTICE.md) indique les origines des dir
 
 ## Licences
 
-Le [code et les vecteurs](LICENSE) sont sous Apache 2.0. Le [profil de durée](LICENSES/CC-BY-SA-4.0.txt) est sous CC BY-SA 4.0. Conserve les [crédits](NOTICE). Les médias de démonstration du dépôt Git sont sous CC BY 4.0.
+Le [code et les vecteurs](LICENSE) sont sous Apache 2.0. Le [profil de durée français](LICENSES/CC-BY-SA-4.0.txt) est sous CC BY-SA 4.0. Conserve les [crédits](NOTICE). Les médias de démonstration du dépôt Git sont sous CC BY 4.0.

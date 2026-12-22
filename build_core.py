@@ -19,8 +19,8 @@ LEGAL = tuple(PROJECT["license-files"])
 if LEGAL != ("LICENSE", "NOTICE", "LICENSES/CC-BY-SA-4.0.txt", "cuenima_core/NOTICE.md"):
     raise ValueError("Review changes to the license file list before packaging")
 FILES = tuple(PACKAGE + f for f in (
-    "__init__.py", "__main__.py", "_debit_fr.py", "_plan.py", "_vectors.py", "_qwen.py",
-    "_tracking.py", "nuances.npz", "poids_debit.json", "LICENSE-APACHE-2.0.txt", "NOTICE.md",
+    "__init__.py", "__main__.py", "_debit_fr.py", "_timing_en.py", "_plan.py", "_vectors.py", "_qwen.py",
+    "_tracking.py", "_review.py", "nuances.npz", "poids_debit.json", "LICENSE-APACHE-2.0.txt", "NOTICE.md",
 ))
 
 
@@ -82,7 +82,8 @@ def build_sdist(sdist_directory, config_settings=None):
     ):
         for path in (*FILES, *(p for p in LEGAL if p not in FILES), "README.md", "README.fr.md", "pyproject.toml", "build_core.py",
                      "VALIDATION.md", "examples/qwen_local.py", "examples/compare.py", "tests/test_core.py",
-                     "tests/test_compare.py", "tests/test_licenses.py", "PKG-INFO"):
+                     "tests/test_compare.py", "tests/test_licenses.py", "tests/test_english.py",
+                     "tests/test_timing_en.py", "PKG-INFO"):
             if path == "PKG-INFO":
                 data = _metadata()
             elif path in {"README.md", "README.fr.md", "VALIDATION.md"}:
