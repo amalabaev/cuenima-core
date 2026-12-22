@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: Apache-2.0
+"""French cue timing and interpolation adapted from atelier2.expression."""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import KW_ONLY, dataclass, field
+from functools import lru_cache
+from hashlib import sha256
+import math
+from pathlib import Path
+import re
+from types import MappingProxyType
+import unicodedata
+
+from ._debit_fr import estimer
+
+FRAME_RATE = 12.5
+FRAMES = 184
+_TIMING_SHA256 = "d51f0130a548253fc372b78bc083d1380e66469e82604978a95dabc984d869ae"
+
+# Public keys and default amplitudes from the studio palette. The neutral
+# direction contributes zero at every step, even when the intensity is high.
+_DIRECTIONS = {
+    "conversation": ("Naturel", 0.0), "sourire": ("Joie", 1.48),
+    "complice": ("Complicité", 1.84), "agacement": ("Colère", 1.65),
+    "impatient": ("Agacement", 1.78), "confidence": ("Voix basse", 1.68),
+    "secret": ("Secret", 2.05), "fragile": ("Gorge nouée", 1.47),
+    "decu": ("Déception", 1.65), "tendre": ("Tendresse", 1.76),
+    "ironique": ("Ironie sèche", 2.02), "surprise": ("Surprise", 1.74),
+    "appel": ("Appel", 1.90), "doute": ("Hésitation", 1.8),
+    "peur": ("Peur", 1.46), "soulagement": ("Soulagement", 1.76),
+    "fatigue": ("Fatigue", 1.63), "excuse": ("Gêne", 1.82),
+    "froid": ("Froideur", 2.02), "contenu": ("Colère retenue", 1.68),
+    "enthousiasme": ("Enthousiasme", 1.61), "bouscule": ("Précipitation", 2.0),
+    "rire": ("Éclat de rire", 1.0), "sanglot": ("Sanglot", 1.0),
+    "panique": ("Panique", 1.0), "glace": ("Froid glacial", 1.0),
+}
+PALETTE = MappingProxyType({key: spec[0] for key, spec in _DIRECTIONS.items()})
+
+
+@lru_cache(maxsize=1)
+def _check_timing():
+    data = Path(__file__).with_name("poids_debit.json")
+    if not data.is_file() or data.stat().st_size != 6694 or sha256(data.read_bytes()).hexdigest() != _TIMING_SHA256:
+        raise ValueError("French timing data is missing or has changed.")
+
+
+def _plain(text):
+    """Match the studio's case, apostrophe and accent folding."""
+    text = unicodedata.normalize("NFD", text.lower().replace("’", "'"))
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+def _number(name, value, low, high):
+    if type(value) not in (int, float) or not low <= value <= high or not math.isfinite(value):
+        raise ValueError(f"{name} must be a number between {low} and {high}.")
+    return round(value, 2)
+
+
+def _timing(text, pivot, center):
+    _check_timing()
+    median = estimer(text)["mediane_s"] or 1.2
+    duration = median * 1.15 + 0.08 + 0.18 * text.count("…") + 0.09 * text.count(",")
+    duration = max(0.45, min(12.0, duration))
+    if pivot is not None:
+        flat = _plain(text)
+        matches = list(re.finditer(r"(?<!\w)" + re.escape(_plain(pivot)) + r"(?!\w)", flat))
+        if len(matches) != 1:
+            raise ValueError("The pivot must match exactly one whole word or phrase.")
+        prefix = flat[:matches[0].start()]
+        position = len(re.sub(r"\W", "", prefix)) / max(1, len(re.sub(r"\W", "", flat)))
+        switch = position * duration
+    else:
+        switch = duration * (center if center is not None else 50) * 0.01
+    return round(duration, 3), round(min(0.94 * duration, max(0.06, switch)), 3)
+
+
+def _curve(start, end, intensity, duration, switch):
+    # Same two envelopes and smoothstep as expression/activer.py. The slight
+    # anticipation is deliberate. Late frames fade back towards the base voice.
+    half = max(0.16, min(0.48, 0.19 * duration))
+    strength = intensity / 100
+    for step in range(FRAMES):
+        seconds = step / FRAME_RATE
+        mix = 0.0
+        if start != end:
+            u = min(1.0, max(0.0, (seconds - switch + half + 0.10) / (2 * half)))
+            mix = u * u * (3 - 2 * u)
+        decay = 0.982 ** max(0, step - 1)
+        later = 0.983 ** max(0, step - 1 - switch * FRAME_RATE)
+        release = math.exp(-max(0.0, seconds - max(0.85, 1.27 * duration + 0.24)) * 1.85)
+        yield (strength * _DIRECTIONS[start][1] * (1 - mix) * decay * release,
+               strength * _DIRECTIONS[end][1] * mix * later * release)
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    """One utterance. Use one direction or crossfade to a second direction.
+
+    The pivot is a unique word or phrase. Alternatively, center gives a
+    percentage of estimated duration. Both refer to the original French text.
+    """
+
+    text: str
+    start: str = "conversation"
+    end: str | None = None
+    _: KW_ONLY
+    intensity: float = 68
+    pivot: str | None = None
+    center: float | None = None
+    duration_s: float = field(init=False)
+    switch_s: float | None = field(init=False)
+    gains: tuple[tuple[float, float], ...] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self):
+        text = unicodedata.normalize("NFC", " ".join(self.text.split())) if isinstance(self.text, str) else ""
+        if not 1 <= len(text) <= 165 or not any(c.isalpha() for c in text):
+            raise ValueError("Use a spoken line of 1 to 165 characters with at least one letter.")
+        if any(c in text for c in ("<|", "|>", "\x00", "\u202e")) or any(ord(c) < 32 for c in text):
+            raise ValueError("Unexpected control character or model delimiter.")
+        end = self.start if self.end is None else self.end
+        for value in (self.start, end):
+            if not isinstance(value, str) or value not in PALETTE:
+                raise ValueError("Unknown direction. Choose a key from PALETTE.")
+        intensity = _number("intensity", self.intensity, 0, 100)
+        center, pivot = self.center, self.pivot
+        if self.start == end and (pivot is not None or center is not None):
+            raise ValueError("A transition requires two different directions.")
+        if pivot is not None:
+            if center is not None:
+                raise ValueError("Specify only one of pivot and center.")
+            if not isinstance(pivot, str) or not 1 <= len(pivot.strip()) <= 40 or not any(c.isalnum() for c in pivot):
+                raise ValueError("Use a word or phrase of at most 40 characters as pivot.")
+            pivot = pivot.strip()
+        elif self.start != end:
+            center = _number("center", 50 if center is None else center, 5, 95)
+        duration, switch = _timing(text, pivot, center)
+        object.__setattr__(self, "text", text)
+        object.__setattr__(self, "end", end)
+        object.__setattr__(self, "pivot", pivot)
+        object.__setattr__(self, "center", center)
+        object.__setattr__(self, "intensity", intensity)
+        object.__setattr__(self, "duration_s", duration)
+        object.__setattr__(self, "switch_s", switch if self.start != end else None)
+        object.__setattr__(self, "gains", tuple(_curve(self.start, end, intensity, duration, switch)))
+
+    @property
+    def spoken_text(self) -> str:
+        """Use this exact studio-normalized string for generation and token offsets."""
+        text = self.text.replace("’", "'").replace("…", "...").replace("«", "").replace("»", "")
+        return re.sub(r"\s+([?!.,])", r"\1", text)
+
+    @classmethod
+    def from_studio(cls, row: Mapping) -> Plan:
+        """Read a public Scene.json line. Only text and expression affect the plan."""
+        if not isinstance(row, Mapping) or "text" not in row:
+            raise ValueError("Expected a studio line with text.")
+        spec = row.get("expression")
+        if spec is None:
+            return cls(row["text"], intensity=0)
+        if isinstance(spec, str):
+            return cls(row["text"], spec)
+        if (not isinstance(spec, Mapping) or "debut" not in spec
+                or set(spec) - {"debut", "fin", "dose", "pivot", "centre"}
+                or any(spec[key] is None for key in spec)):
+            raise ValueError("Invalid studio expression.")
+        return cls(row["text"], spec["debut"], spec.get("fin"), intensity=spec.get("dose", 68),
+                   pivot=spec.get("pivot"), center=spec.get("centre"))
+
+    def to_studio(self) -> dict:
+        """Return a new JSON-safe fragment for merging into a studio line."""
+        spec = {"debut": self.start, "fin": self.end, "dose": self.intensity}
+        if self.pivot is not None:
+            spec["pivot"] = self.pivot
+        elif self.center is not None:
+            spec["centre"] = self.center
+        return {"text": self.text, "expression": spec}
+
+    def vector(self, layer: int, step: int):
+        """Return an independent array of 2,048 float32 offsets for one decoder step."""
+        from ._vectors import mix
+        return mix(self, layer, step)

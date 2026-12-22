@@ -1,0 +1,101 @@
+# Cuenima Core
+
+[Français](README.fr.md) · `cuenima-core` · Version `0.1.0a0` · Python 3.11+
+
+Give a French line two acting directions and choose the word where the delivery should change. Inspect the resulting curve on a CPU or apply it to one generation on an existing Qwen3-TTS 12Hz 1.7B Base model.
+
+The package contains 26 directions, a French duration estimator and an optional causal word tracker. Planning, reading the vectors, running the demo and testing require only the Python standard library. Nothing downloads a model, starts a server or opens a microphone.
+
+<!-- checkout -->
+**[Compare real outputs](demo/README.md)** · [Qwen Base](demo/audio/pivot-a.wav) · [Core on “Cache”](demo/audio/pivot-b.wav) · [Derive controls](research/README.md) · [Licensing](LICENSING.md)
+
+Open `demo/index.html` locally for the bilingual player. The first two pairs came directly from this package on a real Qwen model. The six additional Studio examples include three with an acting guide. This standalone package intervenes during inference and leaves the Qwen checkpoint unchanged.
+<!-- /checkout -->
+
+## Try it offline
+
+From this directory, use the following commands. On Windows, `py -3.11` can replace `python`.
+
+```sh
+python -B -S -X utf8 -m cuenima_core --pivot Cache
+python -B -S -X utf8 -m unittest discover -s tests -v
+```
+
+The example is “Chut, elle arrive. Cache le gâteau !” The delivery starts in a hushed voice and moves towards fear around “Cache”. The estimator gives 1.806 s for the line and 0.937 s for the cue. At step 12 the two gains are approximately 0.2444 and 0.6634. The table also shows the length of the actual layer-14 offset vector. Add `--json` for all 184 pairs of gains.
+
+Install into a Python environment containing pip from the directory with `pyproject.toml`.
+
+```sh
+python -m pip --disable-pip-version-check install --no-index --no-deps --no-build-isolation .
+```
+
+The package uses an in-tree PEP 517 backend with no build requirements. For a wheel, use `python -m pip --disable-pip-version-check wheel --no-index --no-deps --no-build-isolation .`. Installation requires neither the studio tree nor any model package.
+
+## Plan a line
+
+```python
+from cuenima_core import PALETTE, Plan
+
+cue = Plan("Chut, elle arrive. Cache le gâteau !",
+           "secret", "peur", pivot="Cache", intensity=60)
+print(cue.duration_s, cue.switch_s)
+print(cue.gains[12])
+delta = cue.vector(layer=14, step=12)
+assert len(delta) == 2048
+assert Plan.from_studio(cue.to_studio()) == cue
+print(PALETTE["peur"])
+```
+
+- Use one direction for a sustained delivery, for example `Plan("On y va ?", "complice")`. `PALETTE` maps stable keys to French names. `conversation` is neutral.
+- An intensity from 0 to 100 scales the learned contrast. The default is 68. Zero disables intervention. Gains can exceed 1 and are independent of the audio volume.
+- The pivot must match one whole word or phrase exactly once after case, apostrophe and accent folding. Alternatively use `center=65` for a transition at 65% of the estimated duration. The default for two directions is 50%. Lines are limited to 165 characters.
+- `Plan.from_studio(row)` reads `text` and `expression` from one dialogue line. Merge `cue.to_studio()` into the original row to keep unrelated fields. The component ignores casting, role and room data.
+- The curve runs at 12.5 codec steps per second. A smooth transition begins before the estimated cue, then the effect decays. The bank has separate first-step and continuation vectors for zero-based talker blocks 8, 11, 14, 17 and 20. `vector` returns an independent float32 array.
+
+## Use an existing Qwen model
+
+[examples/qwen_local.py](examples/qwen_local.py) contains a complete generation call. Supply your own local `Qwen3TTSModel` and a voice prompt you have permission to use. Run this inside the host's inference context. For live tracking, use the original non-streaming ICL prompt, with reference audio and its transcript. The example accepts one prompt item.
+
+```python
+from examples.qwen_local import generate
+
+# api, samples, sample_rate and transcript come from the host application.
+prompt = api.create_voice_clone_prompt(
+    ref_audio=(samples, sample_rate), ref_text=transcript, x_vector_only_mode=False
+)[0]
+(waveforms, sr), trace = generate(api, prompt, cue, live=True)
+print(trace.mode, trace.reason, trace.passage_s)
+```
+
+To integrate directly, wrap exactly one call in `with steer(api, cue) as trace:` after importing `steer` from `cuenima_core`. Pass `text=[cue.spoken_text]`, `language=["French"]`, `voice_clone_prompt=[prompt]` and `non_streaming_mode=True`. For tracking, pass `follow=prompt` and `rotary=apply_multimodal_rotary_pos_emb` to `steer` as in the example. The tracker observes 16 heads in block 3. `trace.mode` is `tracking`, `timed` or `inactive`. Missing prerequisites before decoding select the timed curve and set `trace.reason`. A missing crossing leaves `trace.passage_s` at `None`. Malformed runtime state raises an error and removes the hooks.
+
+## Compare two takes
+
+From the source tree, use the same prompt and reset your host generator before each call. This example uses an already loaded API, the prompt and cue above, and a PyTorch inference context.
+
+```python
+import torch
+from examples.compare import compare
+
+with torch.inference_mode():
+    first, second = compare(api, prompt, cue, reset_seed=torch.manual_seed, seed=42)
+(wav_a, sr_a), trace_a = first
+(wav_b, sr_b), trace_b = second
+print(trace_a.mode, trace_b.mode)
+```
+
+Listen for a change in timbre or dropped words as well as the intended emotion. Sampling can diverge even with the same seed. This helper changes the host random state. Reserve the model for both calls.
+
+Two [local integration comparisons](VALIDATION.md) produced audio on the target model, including a live cue. The automated suite remains independent of the runtime.
+
+## Limits and provenance
+
+Reserve the model exclusively for the context. Hooks affect every concurrent caller on that talker. Use batch size 1, a cached decoder, one token per step after the initial prompt, and at most 184 steps. The expected architecture has 28 decoder blocks and width 2048. Hook outputs must put the hidden state first in a tuple. The integration follows the studio's `qwen-tts` 0.1.1 interface. Other model variants, compiled graphs and alternate decoder layouts are unverified.
+
+The tracker estimates passage through text. It cannot verify pronunciation. The scalar implementation exchanges data with the host per step and can slow accelerator inference. Expect small rounding differences from the studio. This component omits portrait-specific tuning, two-context generation, audio processing and final alignment. Its offline tests check the real palette, timing and interpolation, then exercise the hook protocol with simulated states. They do not validate a live Qwen generation or perceptual quality.
+
+See the [component notice](cuenima_core/NOTICE.md) for model provenance, the Apache-2.0 timing code and the CC BY-SA 4.0 timing coefficients. Those notices cover their named components only.
+
+## Licensing
+
+[Software and direction bank](LICENSE) under Apache 2.0. The [duration profile](LICENSES/CC-BY-SA-4.0.txt) is CC BY-SA 4.0. Keep the [credits](NOTICE). The separate listening media in the Git repository are CC BY 4.0.

@@ -1,0 +1,103 @@
+# Cuenima Core
+
+[English](README.md) · `cuenima-core` · Version `0.1.0a0` · Python 3.11 ou supérieur
+
+Choisissez deux intentions de jeu et le mot où la voix doit basculer. Examinez la courbe sur le processeur ou appliquez-la à une génération locale de Qwen3-TTS 12Hz 1.7B Base.
+
+Le paquet fournit 26 nuances, une estimation de durée du français et un suivi facultatif du mot pendant le décodage. La bibliothèque standard de Python suffit pour la démonstration, les vecteurs et les tests. Le composant ne télécharge aucun modèle et n’ouvre ni serveur ni microphone.
+
+<!-- checkout -->
+**[Comparer les prises réelles](demo/README.md)** · [Qwen Base](demo/audio/pivot-a.wav) · [Core sur « Cache »](demo/audio/pivot-b.wav) · [Calcul des vecteurs](research/README.md) · [Licences](LICENSING.md)
+
+Ouvrez `demo/index.html` en local pour le lecteur bilingue. Les deux premières paires proviennent du module autonome testé sur Qwen avec la même voix et la même graine. Six extraits du Studio complètent l’écoute, dont trois avec guide audio. La bibliothèque autonome intervient pendant la synthèse et conserve les poids de Qwen intacts.
+<!-- /checkout -->
+
+## Essai hors connexion
+
+À partir de ce dossier, lancez les commandes suivantes. Sous Windows, `py -3.11` peut remplacer `python`.
+
+```sh
+python -B -S -X utf8 -m cuenima_core --pivot Cache
+python -B -S -X utf8 -m unittest discover -s tests -v
+```
+
+Dans « Chut, elle arrive. Cache le gâteau ! », la voix passe du secret à la peur sur « Cache ». L’estimation donne une réplique de 1,806 s et une bascule à 0,937 s. Au pas 12, les deux coefficients valent environ 0,2444 et 0,6634. La dernière colonne donne la norme du vecteur effectivement calculé pour le bloc 14. Ajoutez `--json` pour obtenir les 184 paires de coefficients.
+
+Pour installer le paquet, ouvrez un environnement Python muni de pip et lancez depuis le dossier de `pyproject.toml` la commande suivante.
+
+```sh
+python -m pip --disable-pip-version-check install --no-index --no-deps --no-build-isolation .
+```
+
+La construction PEP 517 utilise uniquement des fichiers locaux et la bibliothèque standard. Pour obtenir une roue réinstallable, utilisez `python -m pip --disable-pip-version-check wheel --no-index --no-deps --no-build-isolation .`. Le studio et les modèles restent indépendants du paquet.
+
+## Préparer une direction
+
+```python
+from cuenima_core import PALETTE, Plan
+
+cue = Plan("Chut, elle arrive. Cache le gâteau !",
+           "secret", "peur", pivot="Cache", intensity=60)
+print(cue.duration_s, cue.switch_s)
+print(cue.gains[12])
+delta = cue.vector(layer=14, step=12)
+assert len(delta) == 2048
+assert Plan.from_studio(cue.to_studio()) == cue
+print(PALETTE["peur"])
+```
+
+- Pour garder la même intention, utilisez par exemple `Plan("On y va ?", "complice")`. `PALETTE` associe chaque clé à son intitulé français. `conversation` désigne le jeu neutre.
+- `intensity` va de 0 à 100 et vaut 68 par défaut. Zéro désactive le contrôle. Les coefficients peuvent dépasser 1. Ils agissent sur les états internes et ne règlent pas le volume du son.
+- `pivot` accepte un mot ou un groupe de mots unique. La recherche tolère les différences de casse, d’accents et d’apostrophes. Pour placer la bascule à 65 % de la durée estimée, utilisez `center=65` à la place de `pivot`. Sans repère, deux intentions basculent à mi-parcours. La réplique peut contenir jusqu’à 165 caractères.
+- `Plan.from_studio(ligne)` lit les champs `text` et `expression` d’une réplique du studio. Pour conserver l’intervenant et le reste du dialogue, appliquez `ligne.update(cue.to_studio())`. La distribution et le décor restent en dehors du calcul.
+- La courbe avance de 12,5 pas par seconde. Elle amorce la transition avant le repère et atténue progressivement les interventions. La banque distingue le premier pas des suivants aux blocs 8, 11, 14, 17 et 20, numérotés à partir de zéro. `vector` fournit une copie indépendante de 2 048 valeurs flottantes sur 32 bits.
+
+## Intégration avec un modèle Qwen déjà chargé
+
+[examples/qwen_local.py](examples/qwen_local.py) contient l’appel complet au générateur. Préparez votre instance locale `Qwen3TTSModel` et une voix que vous êtes autorisé à utiliser. Exécutez l’exemple dans le contexte d’inférence de votre application. Le suivi en direct demande une référence audio avec transcription, en mode ICL et sans diffusion en continu.
+
+```python
+from examples.qwen_local import generate
+
+# L’application fournit api, samples, sample_rate et transcript.
+prompt = api.create_voice_clone_prompt(
+    ref_audio=(samples, sample_rate), ref_text=transcript, x_vector_only_mode=False
+)[0]
+(waveforms, sr), trace = generate(api, prompt, cue, live=True)
+print(trace.mode, trace.reason, trace.passage_s)
+```
+
+Pour une intégration directe, importez `steer` depuis `cuenima_core` puis encadrez un seul appel du moteur par `with steer(api, cue) as trace:`. Passez au moteur `text=[cue.spoken_text]`, `language=["French"]`, `voice_clone_prompt=[prompt]` et `non_streaming_mode=True`. Le suivi ajoute à `steer` les arguments `follow=prompt` et `rotary=apply_multimodal_rotary_pos_emb`, comme dans l’exemple.
+
+Le suivi observe seize têtes d’attention du bloc 3. `trace.mode` vaut `tracking` pour le suivi, `timed` pour l’estimation et `inactive` en l’absence de contrôle. Si un prérequis manque avant le décodage, la courbe estimée reste disponible et `trace.reason` explique le repli. Sans franchissement observé, `trace.passage_s` vaut `None`. Une incompatibilité détectée pendant la génération provoque une erreur et le retrait des interventions temporaires.
+
+## Comparer deux prises
+
+Depuis les sources, réutilisez la même voix et réinitialisez le générateur avant chaque prise. Cet exemple suppose que le modèle, le portrait et la consigne ci-dessus sont prêts dans votre application.
+
+```python
+import torch
+from examples.compare import compare
+
+with torch.inference_mode():
+    first, second = compare(api, prompt, cue, reset_seed=torch.manual_seed, seed=42)
+(wav_a, sr_a), trace_a = first
+(wav_b, sr_b), trace_b = second
+print(trace_a.mode, trace_b.mode)
+```
+
+Surveillez les changements de timbre et les mots avalés. À graine égale, les tirages peuvent diverger. Cette fonction modifie l’état du générateur aléatoire. Réservez le modèle pour les deux appels.
+
+Deux [comparaisons locales](VALIDATION.md) ont produit du son sur le modèle cible, dont une avec suivi du mot en direct. La suite automatique reste autonome.
+
+## Limites et origines
+
+Réservez le moteur à cet appel jusqu’à la sortie du contexte. Les interventions affectent tout autre appel simultané au même décodeur. Utilisez une réplique par appel, le cache du décodeur, un seul jeton par pas après le préfixe et au maximum 184 pas. L’architecture attendue comprend 28 blocs de largeur 2 048. La sortie d’un bloc doit être un tuple commençant par son état caché. L’intégration suit l’interface `qwen-tts` 0.1.1 du studio. Les autres variantes, graphes compilés et architectures restent à vérifier.
+
+Le suivi estime le passage sur le mot. Seule la réécoute permet de juger sa prononciation. Les échanges avec le processeur à chaque pas peuvent ralentir une génération accélérée. De faibles différences d’arrondi avec le studio sont possibles. La conduite propre aux portraits, le double contexte, le traitement audio et le calage final restent hors de ce composant. Les essais hors connexion utilisent les données réelles pour le calcul et des états simulés pour le décodeur. Ils ne mesurent pas la qualité d’une synthèse réelle.
+
+La [notice d’attribution](cuenima_core/NOTICE.md) indique les origines des directions, le code de durée Apache-2.0 et les coefficients de durée CC BY-SA 4.0. Ces mentions s’appliquent aux seuls composants indiqués.
+
+## Licences
+
+Le [code et les vecteurs](LICENSE) sont sous Apache 2.0. Le [profil de durée](LICENSES/CC-BY-SA-4.0.txt) est sous CC BY-SA 4.0. Conserve les [crédits](NOTICE). Les médias de démonstration du dépôt Git sont sous CC BY 4.0.

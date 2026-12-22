@@ -1,0 +1,35 @@
+name: Offline checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install research dependency
+        run: python -m pip install --disable-pip-version-check --only-binary=:all: --no-deps numpy==1.26.4
+      - name: Test Core without site packages
+        run: python -B -S -X utf8 -m unittest discover -s tests -v
+      - name: Test estimation
+        working-directory: research
+        run: python -B -m unittest -v test_export_axes
+      - name: Build and install from local sources
+        run: python -m pip --disable-pip-version-check install --no-deps --no-index --no-build-isolation .
+      - name: Run installed package
+        run: python -I -B -X utf8 -m cuenima_core --pivot Cache
