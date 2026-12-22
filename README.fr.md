@@ -7,6 +7,8 @@ Choisissez deux intentions de jeu et le mot où la voix doit basculer. Examinez 
 Le paquet fournit 26 nuances, un estimateur de durée par langue (français et anglais expérimental) et un suivi facultatif du mot pendant le décodage. La bibliothèque standard de Python suffit pour la démonstration, les vecteurs et les tests. Le composant ne télécharge aucun modèle et n’ouvre ni serveur ni microphone.
 
 <!-- checkout -->
+**Nouveautés de la préversion 0.2** · [Comparer les interprétations en anglais](#écouter-plusieurs-interprétations) · [Rejouer uniquement la fin](#garder-lentrée-et-rejouer-la-réaction) · [Consulter les résultats d’écoute](VALIDATION.md)
+
 **[Comparer les prises réelles](demo/README.md)** · [Qwen Base](demo/audio/pivot-a.wav) · [Core sur « Cache »](demo/audio/pivot-b.wav) · [Calcul des vecteurs](research/README.md) · [Licences](LICENSING.md)
 
 Ouvrez `demo/index.html` en local pour le lecteur bilingue. Les deux premières paires proviennent du module autonome testé sur Qwen avec la même voix et la même graine. Six extraits du Studio complètent l’écoute, dont trois avec guide audio. La bibliothèque autonome intervient pendant la synthèse et conserve les poids de Qwen intacts.

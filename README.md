@@ -7,6 +7,8 @@ Direct emotional transitions in Qwen3-TTS. Choose two acting directions and the 
 The package contains 26 directions, language-specific duration estimates and an optional causal word tracker. Planning, reading the vectors, running the demo and testing require only the Python standard library. Nothing downloads a model, starts a server or opens a microphone.
 
 <!-- checkout -->
+**New in the 0.2 preview** · [Audition an English line](#audition-several-deliveries) · [Keep the opening and retake the ending](#keep-the-opening-and-try-a-different-reaction) · [Read the listening results](VALIDATION.md)
+
 **[Compare real outputs](demo/README.md)** · [Qwen Base](demo/audio/pivot-a.wav) · [Core on “Cache”](demo/audio/pivot-b.wav) · [Derive controls](research/README.md) · [Licensing](LICENSING.md)
 
 Open `demo/index.html` locally for the bilingual player. The first two pairs came directly from this package on a real Qwen model. The six additional Studio examples include three with an acting guide. This standalone package intervenes during inference and leaves the Qwen checkpoint unchanged.
