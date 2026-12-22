@@ -1,6 +1,6 @@
 # Cuenima Core
 
-[English](README.md) · `cuenima-core` · Version `0.2.0.dev1` · Python 3.11 ou supérieur
+[English](README.md) · `cuenima-core` · Version `0.2.0.dev2` · Python 3.11 ou supérieur
 
 Choisissez deux intentions de jeu et le mot où la voix doit basculer. Examinez la courbe sur le processeur ou appliquez-la à une génération locale de Qwen3-TTS 12Hz 1.7B Base.
 
@@ -66,6 +66,21 @@ avant, apres = compare_banks(api, prompt, test, reset_seed=torch.manual_seed,
 Ces deux prises sont dirigées en anglais. La fonction `compare` permet de comparer le résultat avec une prise sans intervention. Pour essayer les anciennes directions hors connexion, ajoutez `--language en --bank fr`. L’API refuse les directions anglaises sur une réplique française. Les [essais](VALIDATION.md) précisent les limites observées.
 
 Pour une ironie plus appuyée, essayez `Plan("Wow, you're a real genius.", "dry_irony", language="en", bank="en-dry", intensity=72)`. Cette option expérimentale remplace uniquement la direction d’ironie. Écoutez les deux versions, car les pauses peuvent s’allonger et le timbre changer.
+
+### Surveiller le timbre
+
+Si le personnage change de voix dès le premier mot, essayez `en-wry`. Cette variante expérimentale adoucit le premier pas du décodeur et filtre une partie des variations liées aux descriptions de voix. Écoutez séparément la ressemblance avec le personnage et le mordant de la réplique. Le ton peut s’adoucir ou le timbre changer malgré le filtre. Le réglage anglais par défaut reste `en`.
+
+```python
+from cuenima_core import Plan
+
+replique = Plan("Lovely. Another password reset.", "dry_irony",
+                intensity=72, language="en", bank="en-wry")
+```
+
+Depuis les sources, utilisez `examples.compare.compare_irony(api, prompt, replique, reset_seed=torch.manual_seed, seed=26)` dans votre environnement Qwen. Les deux prises utilisent le même texte, la même voix, la même intensité et la même graine. La première utilise `en`, la seconde `en-wry`. Ajoutez `live=True` pour une transition. Pour examiner le plan sans synthèse, lancez `python -m cuenima_core --language en --bank en-wry --text "Lovely." --start dry_irony --end dry_irony`.
+
+Depuis les sources, `examples.compare.suggest_irony_bank(scores)` propose un réglage de départ pour un personnage. Utilisez au moins trois phrases. Chaque ligne contient quatre similarités cosinus fournies par votre propre encodeur vocal, dans l’ordre `(en_vs_portrait, en_vs_neutre, wry_vs_portrait, wry_vs_neutre)`. Gardez la même graine pour chaque paire et son témoin neutre. Cette règle expérimentale préfère `en-wry` si l’écart moyen est positif et si une majorité stricte de paires progressent. Elle ne peut évaluer le jeu ni détecter un bruit parasite. Vérifiez surtout le premier mot et les sons qui le précèdent.
 
 ## Préparer une direction
 

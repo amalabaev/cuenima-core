@@ -81,7 +81,7 @@ def _prompt(api, text, instruction):
     raise RuntimeError("Qwen did not prepare the expected talker input.")
 
 
-def capture_group(api, text, portrait, codes, check=lambda: None):
+def capture_group(api, text, portrait, codes, check=lambda: None, *, styles=None):
     """One group. codes is the same 12-frame neutral prefix for every direction."""
     import torch
     from contextlib import ExitStack
@@ -90,8 +90,9 @@ def capture_group(api, text, portrait, codes, check=lambda: None):
         raise ValueError("Expected 12 frames and 16 quantizers.")
     tables = [talker.get_input_embeddings(), *talker.code_predictor.get_input_embeddings()]
     prefix = torch.cat([t(codes[:, i:i+1]) for i, t in enumerate(tables)], dim=1).sum(1)[None]
+    palette = STYLES if styles is None else styles
     rows = []
-    for style in STYLES.values():
+    for style in palette.values():
         check()
         batch = _prompt(api, text, portrait + " " + style)
         x = batch["inputs_embeds"]
@@ -110,6 +111,6 @@ def capture_group(api, text, portrait, codes, check=lambda: None):
                          use_cache=False, return_dict=True)
         rows.append(torch.stack(records).transpose(0, 1).cpu().numpy())
     activations = np.stack(rows)
-    if activations.shape != (len(STYLES), 3, 28, 2048) or not np.isfinite(activations).all():
+    if activations.shape != (len(palette), 3, 28, 2048) or not np.isfinite(activations).all():
         raise RuntimeError("Invalid capture.")
-    return np.array(list(STYLES)), activations
+    return np.array(list(palette)), activations

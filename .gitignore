@@ -36,6 +36,7 @@ build/
 !/cuenima_core/nuances.npz
 !/cuenima_core/nuances_en.npz
 !/cuenima_core/irony_en.npz
+!/cuenima_core/irony_wry.npz
 /.work/
 /workspace/
 /private/

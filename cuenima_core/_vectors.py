@@ -21,6 +21,7 @@ _PALETTE_SHA256 = "15982502fe2125d403b729ded8e81b65328fc85e1de629b726526d13a491b
 
 
 _BANKS = {
+    "en-wry": ("irony_wry.npz", 77_137, "bc8ce21ca51950896558bc4424feefe9916f6425bac0c0f73a1b6460c16ee65a"),
     "en-dry": ("irony_en.npz", 77_169, "1727ab79b585e48ee14c29be0db1d5a31557824e5b3b1e0494ddd080ec642e07"),
     "fr": ("nuances.npz", 1_670_561, _PALETTE_SHA256),
     "en": ("nuances_en.npz", 1_846_783, "68f21be17ee88a7c608698162bd4e0f0ab3b29dc488383f94edd6ce4e8b0428c"),
@@ -49,7 +50,7 @@ def _read_bank(path, language="fr"):
     payload = path.read_bytes()
     if sha256(payload).hexdigest() != digest:
         raise ValueError("Acting palette checksum mismatch.")
-    expected = {"ironique"} if language == "en-dry" else set(PALETTE)
+    expected = {"ironique"} if language in ("en-dry", "en-wry") else set(PALETTE)
     count = len(expected)
     with ZipFile(BytesIO(payload)) as archive:
         layers = unpack("<5i", _array(archive, "couches", "<i4", (5,), 4))
@@ -69,10 +70,10 @@ def _read_bank(path, language="fr"):
     return {name: index for index, name in enumerate(names)}, values
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=4)
 def _bank(language="fr"):
     index, values = _read_bank(Path(__file__).with_name(_BANKS[language][0]), language)
-    if language == "en-dry":
+    if language in ("en-dry", "en-wry"):
         # A distinct copy keeps normal and experimental calls independent.
         base_index, base_values = _bank("en")
         offset = base_index["ironique"] * len(values)

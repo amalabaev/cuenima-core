@@ -39,6 +39,7 @@ class LicenseTests(TestCase):
                 self.assertIn("cuenima_core/nuances.npz", whl.namelist())
                 self.assertIn("cuenima_core/nuances_en.npz", whl.namelist())
                 self.assertIn("cuenima_core/irony_en.npz", whl.namelist())
+                self.assertIn("cuenima_core/irony_wry.npz", whl.namelist())
                 self.assertIn("cuenima_core/_timing_en.py", whl.namelist())
                 self.assertIn("cuenima_core/_review.py", whl.namelist())
                 self.assertFalse(any(n.endswith((".wav", ".mp3", ".safetensors")) for n in whl.namelist()))

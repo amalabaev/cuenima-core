@@ -40,9 +40,48 @@ def compare_banks(api, prompt, plan, *, reset_seed, seed=42, live=False):
         raise TypeError("Expected a Plan.")
     if plan.language != "en" or not any(a or b for a, b in plan.gains):
         raise ValueError("Choose an active English plan.")
+    english = plan.bank if plan.bank in ("en-dry", "en-wry") else "en"
+    return _pair(api, prompt, plan, reset_seed, seed, live, ("fr", english))
+
+
+def compare_irony(api, prompt, plan, *, reset_seed, seed=42, live=False):
+    """Return standard English followed by the portrait-filtered irony variant."""
+    if not isinstance(plan, Plan):
+        raise TypeError("Expected a Plan.")
+    if plan.language != "en" or not any(
+        (plan.start == "ironique" and a) or (plan.end == "ironique" and b)
+        for a, b in plan.gains
+    ):
+        raise ValueError("Choose a plan with active English irony.")
+    return _pair(api, prompt, plan, reset_seed, seed, live, ("en", "en-wry"))
+
+
+def _pair(api, prompt, plan, reset_seed, seed, live, banks):
     pair = []
-    for bank in ("fr", "en-dry" if plan.bank == "en-dry" else "en"):
+    for bank in banks:
         cue = replace(plan, bank=bank)
         reset_seed(seed)
         pair.append(generate(api, prompt, cue, live=live))
     return tuple(pair)
+
+
+def suggest_irony_bank(scores):
+    """Suggest a starting bank for one voice, using at least three paired lines.
+
+    Each item contains four speaker cosines in this order: standard vs portrait,
+    standard vs neutral, wry vs portrait, wry vs neutral. Supply scores from
+    the same external encoder. Equal weight per line and per anchor. This
+    heuristic does not measure sarcasm. Audition new lines before keeping them.
+    """
+    from math import fsum
+
+    differences = []
+    for a_ref, a_neutral, b_ref, b_neutral in scores:
+        if any(type(v) not in (int, float) or not -1 <= v <= 1
+               for v in (a_ref, a_neutral, b_ref, b_neutral)):
+            raise ValueError("Expected four cosine scores in [-1, 1].")
+        differences.append(fsum([b_ref, b_neutral, -a_ref, -a_neutral]) / 2)
+    if len(differences) < 3:
+        raise ValueError("Supply at least three paired lines for one voice.")
+    majority = 2 * sum(delta > 0 for delta in differences) > len(differences)
+    return "en-wry" if majority and fsum(differences) > 0 else "en"

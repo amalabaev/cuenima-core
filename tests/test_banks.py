@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 from cuenima_core import Plan, PALETTE
 from cuenima_core._vectors import _read_bank, _BANKS
-from examples.compare import compare_banks
+from examples.compare import compare_banks, compare_irony, suggest_irony_bank
 
 
 def line():
@@ -20,7 +20,7 @@ class Banks(unittest.TestCase):
         cue = line()
         self.assertEqual(cue.direction_bank, "en")
         self.assertEqual(Plan("Ça va ?").direction_bank, "fr")
-        for bank in ("auto", "fr", "en", "en-dry"):
+        for bank in ("auto", "fr", "en", "en-dry", "en-wry"):
             target = replace(cue, bank=bank)
             self.assertEqual(Plan.from_studio(target.to_studio()), target)
             self.assertEqual(target.qwen_language, "English")
@@ -58,6 +58,42 @@ class Banks(unittest.TestCase):
         with self.assertRaises(ValueError):
             Plan("Oui", bank="en-dry")
 
+    def test_wry_changes_only_irony_in_both_phases(self):
+        for name in PALETTE:
+            default = Plan("Lovely.", name, language="en")
+            for layer in (8, 11, 14, 17, 20):
+                for step in (0, 1):
+                    before = default.vector(layer, step)
+                    wry = replace(default, bank="en-wry").vector(layer, step)
+                    self.assertEqual(before != wry, name == "ironique")
+                    self.assertEqual(before, default.vector(layer, step))
+                    self.assertTrue(math.isfinite(math.hypot(*wry)))
+        with self.assertRaises(ValueError):
+            Plan("Oui", bank="en-wry")
+        bad = Mock()
+        bad.stat.return_value.st_size = _BANKS["en-wry"][1]
+        bad.read_bytes.return_value = b"wrong"
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            _read_bank(bad, "en-wry")
+
+    def test_compare_wry(self):
+        cue = replace(line(), bank="en-wry")
+        seeds = []
+        with patch("examples.compare.generate", side_effect=lambda *a, **k: a[2]) as gen:
+            self.assertEqual(compare_banks(None, None, cue, reset_seed=seeds.append),
+                             (replace(cue, bank="fr"), cue))
+            for plan in (cue, replace(cue, start="excuse", end="ironique")):
+                self.assertEqual(compare_irony("model", "ref", plan, reset_seed=seeds.append,
+                                              seed=29, live=True), (replace(plan, bank="en"), plan))
+            self.assertEqual(seeds, [42, 42, 29, 29, 29, 29])
+            gen.assert_called_with("model", "ref", plan, live=True)
+        for invalid in (Plan("Oui", "ironique"), Plan("Wow", "excuse", language="en"),
+                        replace(cue, intensity=0)):
+            with self.assertRaises(ValueError):
+                compare_irony(None, None, invalid, reset_seed=self.fail)
+        with self.assertRaises(TypeError):
+            compare_irony(None, None, None, reset_seed=self.fail)
+
     def test_damaged_english_fails_checksum(self):
         bad = Mock()
         bad.stat.return_value.st_size = _BANKS["en"][1]
@@ -84,3 +120,16 @@ class Banks(unittest.TestCase):
         for inactive in (Plan("Hello", language="en"), Plan("Oui", "secret")):
             with self.assertRaises(ValueError):
                 compare_banks(None, None, inactive, reset_seed=self.fail)
+
+    def test_irony_suggestion_needs_consistency(self):
+        better = (0.6, 0.5, 0.7, 0.6)
+        same = (0.6, 0.5, 0.5, 0.6)
+        worse = (0.8, 0.9, 0.1, 0.3)
+        self.assertEqual(suggest_irony_bank(iter([better, same, better])), "en-wry")
+        self.assertEqual(suggest_irony_bank([better, same, same]), "en")
+        self.assertEqual(suggest_irony_bank([better, better, worse]), "en")
+        self.assertEqual(suggest_irony_bank([same] * 3), "en")
+        for invalid in [[], [better, same], [(1, 2, 3, 4)], [(1, 1, 1, math.nan)],
+                        [(0, 0, 0, True)], [(0, 1, 0, -1.01)]]:
+            with self.assertRaises(ValueError):
+                suggest_irony_bank(invalid)

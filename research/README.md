@@ -26,6 +26,18 @@ The fitter accepts a small set of groups for exploration. Such runs do not recre
 
 The second series uses `--dry-only` with the same groups and reference. Its single optional control combines 0.65 irony_2, 0.35 ironique, −0.58 sincere and 0.22 fatigue, using 1.35 times the previous phase norms. In the runtime it replaces only the irony row in a fresh copy of the English bank.
 
+## Fit the optional English irony direction
+
+Reuse the ten calibration lines with the same neutral prefix for each line as above. For each one, call `portrait_design.capture_line(api, text, codes, folder)` inside `torch.inference_mode()`. Use a new subdirectory of `portraits` per line. Each file contains five activation summaries for one portrait, with shape (5, 2, 5, 2048). Only the first step and the mean of the twelve prefix states are used, at layers 8, 11, 14, 17 and 20.
+
+```sh
+python research/fit_timbre.py portraits --output wry.npz
+```
+
+The recipe uses 10 lines × 10 fictional portrait descriptions × 5 instructions. Within each line, center neutral states across portraits. Average over lines. At each phase and layer, compute the first eight right singular vectors of the resulting portrait matrix, dropping near-zero singular values. Separately, subtract each matching neutral activation and average the resulting style differences. Combine 0.40 wry, 0.45 skeptical, 0.15 deadpan and −0.50 sincere. Remove its component in the estimated portrait subspace. Rescale the two phase norms to 0.68 and 0.98 of the standard English irony norms.
+
+The weights stay fixed. This heuristic can also remove desirable acting differences. The portrait subspace comes from textual descriptions, so a small projection onto it does not guarantee a recognizable speaker. The two variants in `candidates` were compared on a development set. Only `wry` ships. To reproduce the exact bytes you need the same local activations and numerical environment. Only the single direction is included.
+
 ## Run the synthetic example
 
 Run these commands from `research/` with Python 3.11 and NumPy installed.

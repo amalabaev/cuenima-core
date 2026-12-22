@@ -1,5 +1,35 @@
 # Local validation
 
+## English irony and speaker consistency · 0.2.0.dev2
+
+The default remains `en`. The optional `en-wry` variant removes variation estimated from ten fictional portrait descriptions and softens the first decoder step. It replaces only the English irony vector. We kept the base model weights, word tracker and all other directions unchanged. We tested a second candidate during development. The six pairs used to choose between candidates are excluded from the results below.
+
+### Protocol
+
+- Five local synthetic English voices. Two were already used in development. Three additional voice prompts were kept out of the fit. No recordings of actors or external speech services were used.
+- One generation per voice, sentence and condition. Same prompt, seed, intensity and text for the two directed takes. Separate Qwen-only control with the same seed. All 75 original 24 kHz mono WAVs were retained locally, including an unwanted musical sound in one standard take. The audio is outside this repository.
+- First series of 15 pairs. “Lovely. Another password reset.” (72, seed 26), “Sure, I love group chats. Oh, you started it.” (70, seed 68, transition to embarrassment on Oh), “Thanks for the early warning.” (74, seed 117).
+- Follow-up series of ten pairs. “Oh good, another meeting.” (70, seed 223) and “Brilliant idea. Wait, was that yours?” (70, seed 507, transition on Wait). All relevant traces reported a crossing. The absolute distance to Whisper Base word timing averaged 0.262 s for each setting across the ten transitions. Whisper timing is approximate.
+- WeSpeaker ResNet34 VoxCeleb on CPU. Cosine similarities to the source voice prompt and to the corresponding Qwen-only utterance. These are proxies affected by the text, duration, pitch and recording conditions. The model and its dependencies are external to Core. Cosines are neither percentages nor thresholds for identity.
+- Randomized A/B playback at matched integrated loudness, with the neutral line and voice prompt available. The listening judgments below come from model-based audio reviews, without a human panel. Repeated lines and shared seeds limit independence. There is no test of generalization to real performers.
+
+### Observations
+
+| Scope | Pairs | Portrait en | Portrait en-wry | Neutral en | Neutral en-wry |
+|---|---:|---:|---:|---:|---:|
+| First series | 15 | 0.681 | 0.705 | 0.747 | 0.795 |
+| Follow-up | 10 | 0.727 | 0.710 | 0.776 | 0.765 |
+| All | 25 | 0.699 | 0.707 | 0.759 | 0.783 |
+| Three additional voices | 15 | 0.722 | 0.696 | 0.774 | 0.755 |
+
+The portrait cosine improved in 10 of 25 pairs. The average gain was concentrated in one previously difficult voice. For that voice the five-line mean rose from 0.552 to 0.665. Another fictional portrait still scored higher on “Lovely” for both settings. One added voice improved (0.719 to 0.742), while two fell (0.704 to 0.663 and 0.744 to 0.684). No overall improvement in irony was demonstrated. The first audio review preferred standard / wry / tie in 15 / 9 / 1 pairs for irony and 11 / 12 / 2 for timbre. A second masked review of the first 15 pairs alone preferred 12 / 2 / 1 for irony and 5 / 7 / 3 for timbre.
+
+The optional source example `suggest_irony_bank` fixed one choice per character on the first three lines, before generating the last two. On the follow-up, it yielded 0.718 against the portrait and 0.786 against neutral. Standard alone yielded 0.727 and 0.776. This heuristic did not consistently generalize. Compare both deliveries on important lines.
+
+Whisper Base recovered the expected word sequences for all 75 clips after ignoring case and punctuation. No samples hit signed PCM16 limits. Transcripts missed the musical lead-in on one standard “Oh good” take. We heard no such lead-in when repeating that voice and line with seeds 224 and 225 in all three conditions. Those six diagnostic renders were excluded from the table. In these retries, the portrait cosine for standard / wry was 0.802 / 0.312 at seed 224, then 0.547 / 0.707 at seed 225. Compare multiple seeds before approving a character voice. A French reference render and the chosen development render were byte-identical to their respective local baselines.
+
+Les cinq voix sont synthétiques. L’option `en-wry` a nettement aidé une voix difficile, mais la proximité moyenne avec le portrait a diminué sur les trois nouvelles voix prises ensemble. Le réglage anglais habituel reste actif. Écoutez les deux prises et leur témoin pour chaque réplique importante.
+
 ## English controls · 0.2.0.dev1
 
 `language="en"` now selects directions calculated on English prompts and speech prefixes. `bank="fr"` on an English plan reproduces the earlier French-derived controls with the English clock. `bank="en-dry"` selects the experimental irony variation. Neither changes the spoken language. The control scales differ on irony and embarrassment. Comparing these presets measures their overall effect, including scale.

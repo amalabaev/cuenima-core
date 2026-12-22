@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.0.dev2 · Unreleased
+
+- Add an opt-in English irony direction, `bank="en-wry"`, for takes where speaker consistency matters. Existing plans retain their previous behavior.
+- Provide matched comparison with `compare_irony`, portrait capture and fitting code, projection tests and a local evaluation.
+
 ## 0.2.0.dev1 · Unreleased
 
 - Derive English directions from 20 matched prompt groups. Use them by default on English text, retaining the previous controls via `bank="fr"`. The French archive and default French behavior are unchanged.

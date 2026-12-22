@@ -30,10 +30,11 @@ jobs:
         run: python -B -S -X utf8 -m unittest discover -s tests -v
       - name: Test estimation
         working-directory: research
-        run: python -B -m unittest -v test_export_axes test_fit_english
+        run: python -B -m unittest -v test_export_axes test_fit_english test_fit_timbre
       - name: Build and install from local sources
         run: python -m pip --disable-pip-version-check install --no-deps --no-index --no-build-isolation .
       - name: Run installed package
         run: |
           python -I -B -X utf8 -m cuenima_core --pivot Cache
           python -I -B -X utf8 -m cuenima_core --language en --pivot Hide
+          python -I -B -X utf8 -m cuenima_core --language en --bank en-wry --text "Lovely." --start dry_irony --end dry_irony

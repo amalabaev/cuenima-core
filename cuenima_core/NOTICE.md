@@ -22,6 +22,8 @@ The 26 French directions comprise 22 direct contrasts and four blends derived fr
 
 The optional `irony_en.npz` replaces one direction using the same English groups. SHA-256 `1727ab79b585e48ee14c29be0db1d5a31557824e5b3b1e0494ddd080ec642e07`. It carries the same terms as the English bank.
 
+The optional `irony_wry.npz` contains one English direction computed from new matched prompts with ten fictional portrait descriptions per calibration line. A low-rank projection reduces overlap with differences among neutral portrait prompts. SHA-256 `bc8ce21ca51950896558bc4424feefe9916f6425bac0c0f73a1b6460c16ee65a`. The same Apache-2.0 terms apply to the contributors' rights in this file. It contains no voice references or speaker verification model.
+
 ## English duration estimator
 
 `_timing_en.py` is original Apache-2.0 code. Its rules were calibrated with ten synthetic English lines from two fictional voices designed locally with the VoiceDesign model above, then generated with Base. No external English corpus, pronunciation dictionary or reference recording is included. English keeps the original tracking coefficients.

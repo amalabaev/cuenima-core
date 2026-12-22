@@ -13,7 +13,7 @@ from . import ENGLISH_DIRECTIONS, FRAME_RATE, FRAMES, LAYERS, PALETTE, Plan
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--language", choices=("fr", "en"), default="fr")
-    parser.add_argument("--bank", choices=("auto", "fr", "en", "en-dry"), default="auto",
+    parser.add_argument("--bank", choices=("auto", "fr", "en", "en-dry", "en-wry"), default="auto",
                         help="Direction source. Use fr with --language en to compare the previous controls.")
     parser.add_argument("--text")
     directions = sorted(set(PALETTE) | set(ENGLISH_DIRECTIONS))

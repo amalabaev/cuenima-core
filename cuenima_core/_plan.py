@@ -159,9 +159,9 @@ class Plan:
         if not isinstance(self.language, str) or self.language.lower() not in _LANGUAGES:
             raise ValueError("Supported languages are fr (French) and en (English).")
         language = _LANGUAGES[self.language.lower()]
-        if not isinstance(self.bank, str) or self.bank not in ("auto", "fr", "en", "en-dry"):
-            raise ValueError("Expected bank='auto', 'fr', 'en' or 'en-dry'.")
-        if self.bank in ("en", "en-dry") and language != "en":
+        if not isinstance(self.bank, str) or self.bank not in ("auto", "fr", "en", "en-dry", "en-wry"):
+            raise ValueError("Expected bank='auto', 'fr', 'en', 'en-dry' or 'en-wry'.")
+        if self.bank in ("en", "en-dry", "en-wry") and language != "en":
             raise ValueError("Use English text with the English direction bank.")
         start = _direction(self.start)
         end = start if self.end is None else _direction(self.end)

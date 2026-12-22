@@ -1,6 +1,6 @@
 # Cuenima Core
 
-[Français](README.fr.md) · `cuenima-core` · Version `0.2.0.dev1` · Python 3.11+
+[Français](README.fr.md) · `cuenima-core` · Version `0.2.0.dev2` · Python 3.11+
 
 Direct emotional transitions in Qwen3-TTS. Choose two acting directions and the exact word where the delivery should change. French is the default. English support is experimental. Inspect the resulting curve on a CPU or apply it to one generation on an existing Qwen3-TTS 12Hz 1.7B Base model.
 
@@ -49,7 +49,7 @@ All 26 English aliases map to the same stable vector keys. The new English estim
 
 `to_studio()` includes the `language` field for English. Use Core 0.2 or later for round trips. Older readers can ignore it and select French.
 
-### Compare the two direction banks
+### Compare direction banks
 
 `language="en"` selects English speech and English timing. It also selects the new English controls by default. To reproduce dev0, set `bank="fr"` on the same English plan. In a source checkout, run this inside your Qwen host with its own English voice prompt, model and seed reset function.
 
@@ -66,6 +66,21 @@ old, new = compare_banks(api, prompt, test, reset_seed=torch.manual_seed,
 Both takes use English with active direction. The separate `compare` helper uses an untreated first take. The offline CLI also accepts `--language en --bank fr` for the legacy controls. Selecting English controls for French text raises a validation error. See [validation](VALIDATION.md) for the actual comparisons and limits.
 
 For a more exaggerated deadpan reading, try `Plan("Wow, you're a real genius.", "dry_irony", language="en", bank="en-dry", intensity=72)`. This experimental option replaces the irony vector only. It can introduce long pauses or a change in vocal identity. Compare with the default before keeping a take.
+
+### Keep an ear on voice identity
+
+If the character changes voice on the first word, try the experimental `en-wry` setting. It softens the first decoder step and filters out some variation associated with voice descriptions. Judge the timbre and the delivery separately. Some readings lose their bite or still drift. The default remains `en` for English lines.
+
+```python
+from cuenima_core import Plan
+
+cue = Plan("Lovely. Another password reset.", "dry_irony",
+           intensity=72, language="en", bank="en-wry")
+```
+
+From the source checkout, use `examples.compare.compare_irony(api, prompt, cue, reset_seed=torch.manual_seed, seed=26)` inside your Qwen host. The two results use the same text, prompt, intensity and seed, with `en` first and `en-wry` second. For an irony transition, pass `live=True`. To inspect a plan without generating audio, use `python -m cuenima_core --language en --bank en-wry --text "Lovely." --start dry_irony --end dry_irony`.
+
+A source-only helper, `examples.compare.suggest_irony_bank(scores)`, can suggest a starting point for a single character. Supply at least three matched lines. Each row contains four cosine scores from your own speaker encoder, in order `(en_vs_portrait, en_vs_neutral, wry_vs_portrait, wry_vs_neutral)`. Use the same seed for each pair and its neutral take. This exploratory rule favors `en-wry` only when both the mean difference and a strict majority of paired differences are positive. It cannot judge acting or detect non-speech. Always audition the result, especially the first word and any extra sound before it.
 
 ## Plan a line
 
