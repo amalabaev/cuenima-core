@@ -1,6 +1,6 @@
 # Cuenima Core
 
-[Français](README.fr.md) · `cuenima-core` · Version `0.2.0.dev2` · Python 3.11+
+[Français](README.fr.md) · `cuenima-core` · Version `0.2.0.dev3` · Python 3.11+
 
 Direct emotional transitions in Qwen3-TTS. Choose two acting directions and the exact word where the delivery should change. French is the default. English support is experimental. Inspect the resulting curve on a CPU or apply it to one generation on an existing Qwen3-TTS 12Hz 1.7B Base model.
 
@@ -81,6 +81,22 @@ cue = Plan("Lovely. Another password reset.", "dry_irony",
 From the source checkout, use `examples.compare.compare_irony(api, prompt, cue, reset_seed=torch.manual_seed, seed=26)` inside your Qwen host. The two results use the same text, prompt, intensity and seed, with `en` first and `en-wry` second. For an irony transition, pass `live=True`. To inspect a plan without generating audio, use `python -m cuenima_core --language en --bank en-wry --text "Lovely." --start dry_irony --end dry_irony`.
 
 A source-only helper, `examples.compare.suggest_irony_bank(scores)`, can suggest a starting point for a single character. Supply at least three matched lines. Each row contains four cosine scores from your own speaker encoder, in order `(en_vs_portrait, en_vs_neutral, wry_vs_portrait, wry_vs_neutral)`. Use the same seed for each pair and its neutral take. This exploratory rule favors `en-wry` only when both the mean difference and a strict majority of paired differences are positive. It cannot judge acting or detect non-speech. Always audition the result, especially the first word and any extra sound before it.
+
+### Shape English irony around one word
+
+```python
+from cuenima_core import Plan
+
+cue = Plan("Sure, I love group chats. Oh, you started it.",
+           "dry_irony", "embarrassment", language="en", bank="en-wry",
+           accent="love", pivot="Oh", intensity=70)
+```
+
+The accent softens the initial steering, briefly increases it near the selected word and reduces it afterwards. The word must appear once within the opening irony segment. Its position comes from an English timing estimate. Only the separate pivot can use the live tracker. An accent can change breathing, pitch or duration and can miss the intended syllable. There is no pitch shift, time stretch or built-in speaker encoder. Omitting `accent` keeps the previous curve.
+
+From the source checkout, `examples.compare.compare_prosody(api, prompt, cue, reset_seed=torch.manual_seed, seed=68, live=True)` generates two readings with the same bank. The first omits the accent. The second follows your cue. A CPU preview is available with `python -m cuenima_core --language en --bank en-wry --text "Lovely." --start dry_irony --end dry_irony --accent Lovely`.
+
+For an optional edit after rendering, find an existing gap using `review_gaps(samples, sr, minimum_s=0.12)`. Listen first. If a pause spans 0.99–2.02 s, `retime_pause(samples, sr, at_s=1.5, duration_s=0.42)` from `cuenima_core` returns a new mono float list with that pause set to 420 ms. It looks for a low-energy splice, retains at least 40 ms at each edge and applies 10 ms fades inside the pause. The measurement is based on energy. Breaths or a noisy background can be misclassified. The input stays unchanged. Update later timestamps by the length difference divided by the sample rate, or realign the finished take.
 
 ## Plan a line
 

@@ -111,6 +111,41 @@ def _timing(text, pivot, center, language):
     return round(duration, 3), round(min(0.94 * duration, max(0.06, switch)), 3)
 
 
+def _accent_curve(text, word, switch):
+    """A soft start, a local pulse near the stressed word, then a lower tail."""
+    from ._timing_en import _TOKEN, _speech, estimate
+
+    if not isinstance(word, str) or not 1 <= len(word) <= 40 or not _TOKEN.fullmatch(word):
+        raise ValueError("Choose one whole word for the irony accent.")
+    try:
+        offset = _pivot_offset(text, word, "en")
+    except ValueError as exc:
+        raise ValueError("The accent must match exactly one word.") from exc
+    words = list(_TOKEN.finditer(text))
+    index = next((i for i, match in enumerate(words) if match.start() == offset), None)
+    if index is None:
+        raise ValueError("Cannot locate the accent.")
+    # A reduced introductory word takes less time than a standalone word.
+    if index == 0:
+        onset = 0.48
+    elif (index == 1 and words[0].group().lower() in ("oh", "well", "how", "so")
+          and not text[words[0].end():offset].strip()):
+        onset = 0.48 + 0.14
+    else:
+        _, onset = estimate(text, offset)
+    duration = min(0.65, _speech(words[index].group()) * 0.85)
+    peak = onset + duration * 0.48
+    if peak >= FRAMES / FRAME_RATE or (switch is not None and peak >= switch):
+        raise ValueError("Choose an accent within the initial irony segment.")
+    width = 0.14 + 0.35 * duration
+    for step in range(FRAMES):
+        seconds = step / FRAME_RATE
+        rise = min(1.0, seconds / 0.36)
+        rise = rise * rise * (3.0 - 2.0 * rise)
+        pulse = math.exp(-0.5 * ((seconds - peak) / width) ** 2)
+        yield 0.18 + rise * (0.36 + 0.78 * pulse)
+
+
 def _curve(start, end, intensity, duration, switch):
     # Same two envelopes and smoothstep as expression/activer.py. The slight
     # anticipation is deliberate. Late frames fade back towards the base voice.
@@ -135,6 +170,8 @@ class Plan:
 
     The pivot is a unique word or phrase. Alternatively, center gives a
     percentage of estimated duration. Both refer to the original text. Set language="en" for English.
+    The optional accent shapes initial English irony around one word using
+    a time estimate. It is independent of the tracked direction change.
     """
 
     text: str
@@ -146,6 +183,8 @@ class Plan:
     intensity: float = 68
     pivot: str | None = None
     center: float | None = None
+    accent: str | None = None
+    _accent: tuple[float, ...] = field(init=False, repr=False, compare=False)
     duration_s: float = field(init=False)
     switch_s: float | None = field(init=False)
     gains: tuple[tuple[float, float], ...] = field(init=False, repr=False, compare=False)
@@ -187,7 +226,15 @@ class Plan:
         object.__setattr__(self, "intensity", intensity)
         object.__setattr__(self, "duration_s", duration)
         object.__setattr__(self, "switch_s", switch if self.start != end else None)
-        object.__setattr__(self, "gains", tuple(_curve(self.start, end, intensity, duration, switch)))
+        curve = tuple(_curve(self.start, end, intensity, duration, switch))
+        envelope = ()
+        if self.accent is not None:
+            if language != "en" or start != "ironique":
+                raise ValueError("An accent requires English delivery starting with dry_irony.")
+            envelope = tuple(_accent_curve(text, self.accent, self.switch_s))
+            curve = tuple((a * factor, b) for (a, b), factor in zip(curve, envelope, strict=True))
+        object.__setattr__(self, "_accent", envelope)
+        object.__setattr__(self, "gains", curve)
 
     @property
     def direction_bank(self) -> str:
@@ -217,11 +264,11 @@ class Plan:
         if isinstance(spec, str):
             return cls(row["text"], spec, **settings)
         if (not isinstance(spec, Mapping) or "debut" not in spec
-                or set(spec) - {"debut", "fin", "dose", "pivot", "centre"}
+                or set(spec) - {"debut", "fin", "dose", "pivot", "centre", "accent"}
                 or any(spec[key] is None for key in spec)):
             raise ValueError("Invalid studio expression.")
         return cls(row["text"], spec["debut"], spec.get("fin"), intensity=spec.get("dose", 68),
-                   pivot=spec.get("pivot"), center=spec.get("centre"), **settings)
+                   pivot=spec.get("pivot"), center=spec.get("centre"), accent=spec.get("accent"), **settings)
 
     def to_studio(self) -> dict:
         """Return a new JSON-safe fragment for merging into a studio line."""
@@ -230,6 +277,8 @@ class Plan:
             spec["pivot"] = self.pivot
         elif self.center is not None:
             spec["centre"] = self.center
+        if self.accent is not None:
+            spec["accent"] = self.accent
         row = {"text": self.text, "expression": spec}
         if self.language != "fr":
             row["language"] = self.language

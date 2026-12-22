@@ -51,6 +51,7 @@ class LicenseTests(TestCase):
             with tarfile.open(out / build.build_sdist(out)) as src:
                 names = src.getnames()
                 self.assertEqual(len(names), len(set(names)))
+                self.assertIn(build.STEM + "/tests/test_prosody.py", names)
                 self.metadata(src.extractfile(build.STEM + "/PKG-INFO").read())
                 for name in LEGAL:
                     self.assertEqual(src.extractfile(build.STEM + "/" + name).read(), (ROOT / name).read_bytes())

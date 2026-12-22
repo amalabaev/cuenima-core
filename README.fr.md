@@ -1,6 +1,6 @@
 # Cuenima Core
 
-[English](README.md) · `cuenima-core` · Version `0.2.0.dev2` · Python 3.11 ou supérieur
+[English](README.md) · `cuenima-core` · Version `0.2.0.dev3` · Python 3.11 ou supérieur
 
 Choisissez deux intentions de jeu et le mot où la voix doit basculer. Examinez la courbe sur le processeur ou appliquez-la à une génération locale de Qwen3-TTS 12Hz 1.7B Base.
 
@@ -81,6 +81,22 @@ replique = Plan("Lovely. Another password reset.", "dry_irony",
 Depuis les sources, utilisez `examples.compare.compare_irony(api, prompt, replique, reset_seed=torch.manual_seed, seed=26)` dans votre environnement Qwen. Les deux prises utilisent le même texte, la même voix, la même intensité et la même graine. La première utilise `en`, la seconde `en-wry`. Ajoutez `live=True` pour une transition. Pour examiner le plan sans synthèse, lancez `python -m cuenima_core --language en --bank en-wry --text "Lovely." --start dry_irony --end dry_irony`.
 
 Depuis les sources, `examples.compare.suggest_irony_bank(scores)` propose un réglage de départ pour un personnage. Utilisez au moins trois phrases. Chaque ligne contient quatre similarités cosinus fournies par votre propre encodeur vocal, dans l’ordre `(en_vs_portrait, en_vs_neutre, wry_vs_portrait, wry_vs_neutre)`. Gardez la même graine pour chaque paire et son témoin neutre. Cette règle expérimentale préfère `en-wry` si l’écart moyen est positif et si une majorité stricte de paires progressent. Elle ne peut évaluer le jeu ni détecter un bruit parasite. Vérifiez surtout le premier mot et les sons qui le précèdent.
+
+### Faire porter l’ironie sur un mot anglais
+
+```python
+from cuenima_core import Plan
+
+replique = Plan("Sure, I love group chats. Oh, you started it.",
+                "dry_irony", "embarrassment", language="en", bank="en-wry",
+                accent="love", pivot="Oh", intensity=70)
+```
+
+L’effet démarre doucement, augmente brièvement autour du mot choisi puis retombe. Le mot doit apparaître une seule fois et se trouver dans le passage ironique initial. Son emplacement est estimé avant la synthèse. Seul le pivot peut suivre la progression réelle du décodeur. L’accent peut agir sur la durée, la hauteur ou la respiration et manquer la syllabe visée. Sans `accent`, la courbe reste inchangée.
+
+Depuis les sources, `examples.compare.compare_prosody(api, prompt, replique, reset_seed=torch.manual_seed, seed=68, live=True)` permet d’écouter le même réglage sans puis avec accent. Pour inspecter la courbe sur le processeur, utilisez `python -m cuenima_core --language en --bank en-wry --text "Lovely." --start dry_irony --end dry_irony --accent Lovely`.
+
+Après synthèse, repérez une pause avec `review_gaps(samples, sr, minimum_s=0.12)` puis écoutez-la. Si elle s’étend de 0,99 à 2,02 s, la fonction `retime_pause(samples, sr, at_s=1.5, duration_s=0.42)` de `cuenima_core` renvoie une nouvelle liste mono avec une pause de 420 ms. Elle recherche une zone de faible énergie, conserve au moins 40 ms à chaque bord et applique deux fondus de 10 ms à l’intérieur. Vérifiez les respirations et le bruit de fond. Les échantillons d’origine restent intacts. Décalez les repères suivants de la variation de durée ou refaites l’alignement sur la prise finale.
 
 ## Préparer une direction
 

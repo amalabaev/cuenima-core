@@ -83,7 +83,7 @@ def build_sdist(sdist_directory, config_settings=None):
         for path in (*FILES, *(p for p in LEGAL if p not in FILES), "README.md", "README.fr.md", "pyproject.toml", "build_core.py",
                      "VALIDATION.md", "examples/qwen_local.py", "examples/compare.py", "tests/test_core.py",
                      "tests/test_compare.py", "tests/test_licenses.py", "tests/test_english.py", "tests/test_banks.py",
-                     "tests/test_timing_en.py", "PKG-INFO"):
+                     "tests/test_timing_en.py", "tests/test_prosody.py", "PKG-INFO"):
             if path == "PKG-INFO":
                 data = _metadata()
             elif path in {"README.md", "README.fr.md", "VALIDATION.md"}:

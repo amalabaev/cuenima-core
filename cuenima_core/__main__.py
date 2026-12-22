@@ -16,6 +16,7 @@ def main(argv=None):
     parser.add_argument("--bank", choices=("auto", "fr", "en", "en-dry", "en-wry"), default="auto",
                         help="Direction source. Use fr with --language en to compare the previous controls.")
     parser.add_argument("--text")
+    parser.add_argument("--accent", help="Unique word to stress during initial English irony.")
     directions = sorted(set(PALETTE) | set(ENGLISH_DIRECTIONS))
     parser.add_argument("--start", choices=directions, default="secret")
     parser.add_argument("--end", choices=directions, default="peur")
@@ -29,7 +30,7 @@ def main(argv=None):
         example = "Shh, she's coming. Hide the cake!" if args.language == "en" else "Chut, elle arrive. Cache le gâteau !"
         plan = Plan(example if args.text is None else args.text, args.start, args.end,
                     language=args.language, bank=args.bank, intensity=args.intensity, pivot=args.pivot,
-                    center=args.center)
+                    center=args.center, accent=args.accent)
         center = plan.switch_s if plan.switch_s is not None else plan.duration_s / 2
         indices = sorted({0, 1, round(center * FRAME_RATE), round(plan.duration_s * FRAME_RATE), FRAMES - 1})
         samples = [{"step": i, "layer_14_norm": round(math.hypot(*plan.vector(14, i)), 7)} for i in indices]

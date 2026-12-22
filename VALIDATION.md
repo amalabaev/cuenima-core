@@ -1,5 +1,42 @@
 # Local validation
 
+## English irony, prosody and voice consistency · 0.2.0.dev3
+
+### Changes
+
+The optional `accent` parameter shapes an English line starting with irony. It changes the strength of the existing direction over time. It leaves the text, bank, weights, seed and the second direction's gain curve alone. `accent` and `pivot` are distinct. The former uses an estimate of word timing, even during live pivot tracking. The actual word and transition may move when the sampled audio changes.
+
+For decoder time t in seconds, the gain multiplier is 0.18 + smoothstep(t / 0.36) × (0.36 + 0.78 × pulse). The smoothstep input is clamped to [0, 1]. The pulse is a unit Gaussian with its center 48% of the way through the word and a standard deviation of 0.14 s plus 35% of estimated word length. Word length is capped at 0.65 s. We estimate the first word at 0.48 s, a second word after a short introductory “oh”, “well”, “how” or “so” at 0.62 s, and use the English clock elsewhere. These are heuristics.
+
+### Test design
+
+- Same five synthetic voice prompts and local Qwen Base environment as dev2. For each comparison the four conditions were untreated, standard (`en`), filtered (`en-wry`) and filtered with accent. The direct test of the envelope is dev2 vs dev3, since dev1 uses a different vector. Constant playback gain was set separately per file to match loudness within each comparison. The final audio was retained, including unfavorable results.
+- Two candidate schedules with different banks were piloted on five existing cases. We favored the schedule that best preserved a particularly difficult voice. These five repeats are explicitly included in the 25 historical cases. The other 20 historical cases were already familiar from earlier tests. Only the final two texts were new to this iteration.
+- Historical accents in the dev2 texts below were “Lovely”, “Sure”, “Thanks”, “good” and “Brilliant”. New lines were “Nice. You parked in my spot again.” (seed 411, intensity 72, accent “Nice”) and “Great. Another bill. Wait, you paid it?” (seed 846, intensity 70, accent “Great”, pivot “Wait” to embarrassment). We also tried shifting “Sure” to “love” on the five voices as a separate diagnostic. No sample was swapped into the main comparison.
+- Three directed versions were presented in random order with a separate neutral reference. Prior familiarity with the samples and repeated seeds can bias model-based listening. This was not a human listening study. We used the same external WeSpeaker encoder and Whisper Base alignment as in dev2. Both are fallible, especially on short utterances. The optional pause retiming edits were excluded from all voice comparisons.
+
+### Measurements
+
+| Scope | Comparisons | Portrait dev1 | Portrait dev2 | Portrait dev3 |
+|---|---:|---:|---:|---:|
+| All | 35 | 0.699 | 0.708 | 0.729 |
+| Excluding the five pilot repeats | 30 | 0.710 | 0.716 | 0.726 |
+| Two new lines only | 10 | 0.699 | 0.711 | 0.695 |
+
+Across 35 cases, the portrait cosine improved over dev2 in 23 cases. Mean cosine to the corresponding untreated reading was 0.762 / 0.772 / 0.793. The new cases are mixed. In particular, “Great” with one voice yielded a dev3 portrait cosine of 0.243 against 0.710 in dev2. The voice can still change. In a separate follow-up with the affected voice, moving the accent to “bill” yielded 0.247 on the same seed. Keeping “Great” and changing the seed yielded 0.574 on seed 847 and 0.756 on seed 848. These exploratory retries are outside the table. Moving the accent from “Sure” to “love” improved the portrait cosine for two of five speakers and reduced it for the other three.
+
+All 140 main renders had the intended word sequence under a case- and punctuation-insensitive comparison against Whisper Base. This check missed a musical artifact carried over from the original dev1 comparison. No signed PCM16 rail samples were detected. There were 10 / 7 / 6 internal pauses of 800 ms or more. Mean absolute difference between estimated decoder crossing and Whisper onset across 15 transitions was 233 / 273 / 188 ms. Speech timing can change with the delivery even when the tracker is unchanged. This test cannot establish lip-sync precision.
+
+On the ten cases where energy and ASR boundaries passed an automatic check in all three directed versions, median first-group spans were 580 / 630 / 705 ms. The corresponding following gaps were 465 / 515 / 500 ms. Boundary detection on short or connected words is difficult. These descriptive measurements concern a selected subset.
+
+### Listening
+
+On 35 masked comparisons the first audio reviewer picked dev1 / dev2 / dev3 / tie 9 / 5 / 20 / 1 times for voice resemblance and 13 / 12 / 9 / 1 times for irony. On the ten new cases the corresponding counts were 3 / 2 / 5 / 0 and 3 / 5 / 2 / 0. On the historical cases alone a second model-based review chose dev3 for timbre on 14 of 25 and for irony on 7 of 25. Earlier pilot exposure and recognition of familiar samples limit the masking. The primary benefit is a second interpretation when the initial word changes voice. Our results do not support replacing the standard setting for every line.
+
+### Implementation checks
+
+The two earlier reference renders (one French and one English with live tracking) matched byte for byte on the development machine. The pause helper was tried separately on three examples, shortening existing gaps to 420 ms. Samples outside each edited gap were identical. Placement depends on the energy gate. The user still needs to check breaths and timing. Realign animation after retiming.
+
 ## English irony and speaker consistency · 0.2.0.dev2
 
 The default remains `en`. The optional `en-wry` variant removes variation estimated from ten fictional portrait descriptions and softens the first decoder step. It replaces only the English irony vector. We kept the base model weights, word tracker and all other directions unchanged. We tested a second candidate during development. The six pairs used to choose between candidates are excluded from the results below.

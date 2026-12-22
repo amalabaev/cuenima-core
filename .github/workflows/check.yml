@@ -37,4 +37,4 @@ jobs:
         run: |
           python -I -B -X utf8 -m cuenima_core --pivot Cache
           python -I -B -X utf8 -m cuenima_core --language en --pivot Hide
-          python -I -B -X utf8 -m cuenima_core --language en --bank en-wry --text "Lovely." --start dry_irony --end dry_irony
+          python -I -B -X utf8 -m cuenima_core --language en --bank en-wry --text "Lovely." --accent Lovely --start dry_irony --end dry_irony

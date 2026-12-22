@@ -85,3 +85,16 @@ def suggest_irony_bank(scores):
         raise ValueError("Supply at least three paired lines for one voice.")
     majority = 2 * sum(delta > 0 for delta in differences) > len(differences)
     return "en-wry" if majority and fsum(differences) > 0 else "en"
+
+
+def compare_prosody(api, prompt, plan, *, reset_seed, seed=42, live=False):
+    """Return a matched pair with the same bank, first without the accent, then with it."""
+    if not isinstance(plan, Plan):
+        raise TypeError("Expected a Plan.")
+    if plan.accent is None or not plan.intensity:
+        raise ValueError("Choose an active English irony plan with an accent.")
+    reset_seed(seed)
+    before = generate(api, prompt, replace(plan, accent=None), live=live)
+    reset_seed(seed)
+    after = generate(api, prompt, plan, live=live)
+    return before, after

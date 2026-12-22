@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.0.dev3 · Unreleased
+
+- Add an optional English `accent` for lines beginning with irony. Timed and live plans share the same initial envelope.
+- Add `compare_prosody` in the source examples and `retime_pause` for editing an existing quiet gap in dry dialogue.
+- Compare three settings on five synthetic speakers, including two new sentences. Existing plans retain their behavior.
+
 ## 0.2.0.dev2 · Unreleased
 
 - Add an opt-in English irony direction, `bank="en-wry"`, for takes where speaker consistency matters. Existing plans retain their previous behavior.
