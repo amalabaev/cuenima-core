@@ -7,11 +7,13 @@ Choisissez deux intentions de jeu et le mot où la voix doit basculer. Examinez 
 Le paquet fournit 26 nuances, un estimateur de durée par langue (français et anglais expérimental) et un suivi facultatif du mot pendant le décodage. La bibliothèque standard de Python suffit pour la démonstration, les vecteurs et les tests. Le composant ne télécharge aucun modèle et n’ouvre ni serveur ni microphone.
 
 <!-- checkout -->
-**Nouveautés de la préversion 0.2** · [Comparer les interprétations en anglais](#écouter-plusieurs-interprétations) · [Rejouer uniquement la fin](#garder-lentrée-et-rejouer-la-réaction) · [Consulter les résultats d’écoute](VALIDATION.md)
+**[▶ Écouter Core 0.2 en anglais](https://amalabaev.github.io/cuenima-core/?lang=fr#haircut)** · [Montage WAV de 44 s](https://amalabaev.github.io/cuenima-core/cuenima-core-0.2-english.wav) · [Exemples en français](https://amalabaev.github.io/cuenima-core/#fr) · [Prises et réglages](demo/README.md)
 
-**[Comparer les prises réelles](demo/README.md)** · [Qwen Base](demo/audio/pivot-a.wav) · [Core sur « Cache »](demo/audio/pivot-b.wav) · [Calcul des vecteurs](research/README.md) · [Licences](LICENSING.md)
+« Sacrée coupe. **Attends**, c’est toi qui as fait ça ? » Écoutez [Ben](https://amalabaev.github.io/cuenima-core/?lang=fr#haircut) enchaîner l’ironie et la gêne avec le bouton **Écouter A puis B**. Passez à [Maya](https://amalabaev.github.io/cuenima-core/?lang=fr#wifi) pour entendre deux réactions différentes après un début identique.
 
-Ouvrez `demo/index.html` en local pour le lecteur bilingue. Les deux premières paires proviennent du module autonome testé sur Qwen avec la même voix et la même graine. Six extraits du Studio complètent l’écoute, dont trois avec guide audio. La bibliothèque autonome intervient pendant la synthèse et conserve les poids de Qwen intacts.
+Les six paires ont été choisies à l’oreille parmi des essais sur cinq voix de synthèse. Les trois premières comparent Qwen Base et Core. Les deux suivantes confrontent une première prise dirigée au choix automatique. La dernière fait varier l’intensité de la réaction. Pour écouter hors connexion, ouvrez `demo/index.html` depuis une copie du dépôt.
+
+**Nouveautés de la préversion 0.2** · [Comparer les interprétations](#écouter-plusieurs-interprétations) · [Rejouer la fin](#garder-lentrée-et-rejouer-la-réaction) · [Résultats d’écoute](VALIDATION.md) · [Calcul des vecteurs](research/README.md) · [Licences](LICENSING.md)
 <!-- /checkout -->
 
 ## Essai hors connexion
@@ -47,7 +49,7 @@ print(sorted(ENGLISH_DIRECTIONS))
 
 Le français reste la langue par défaut. Pour l’anglais, précisez `language="en"` et utilisez de préférence une référence en anglais avec sa transcription. La commande accepte `--language en` ou `--language fr`. L’API accepte aussi les noms `English` et `French`. Une autre valeur déclenche une erreur.
 
-Les 26 noms anglais reprennent les clés des intentions françaises. L’estimation anglaise tient compte des syllabes, des mots courts, des contractions, des nombres et des pauses. Un mot comme « can » ne sélectionne pas « can’t ». La consigne fixe un repère approximatif. Les directions anglaises proviennent de consignes et de débuts de répliques en anglais. L’intention neutre ne modifie rien. Parmi les 25 autres, l’ironie et la gêne utilisent chacune plusieurs consignes. Le suivi du mot conserve son étalonnage initial. Les fichiers audio de la démo intégrée restent en français.
+Les 26 noms anglais reprennent les clés des intentions françaises. L’estimation anglaise tient compte des syllabes, des mots courts, des contractions, des nombres et des pauses. Un mot comme « can » ne sélectionne pas « can’t ». La consigne fixe un repère approximatif. Les directions anglaises proviennent de consignes et de débuts de répliques en anglais. L’intention neutre ne modifie rien. Parmi les 25 autres, l’ironie et la gêne utilisent chacune plusieurs consignes. Le suivi du mot conserve son étalonnage initial.
 
 Le fragment exporté par `to_studio()` conserve le champ `language` pour l’anglais. Lisez-le avec Core 0.2 ou ultérieur. Les anciens lecteurs qui ignorent ce champ risquent de produire une voix française.
 

@@ -140,7 +140,7 @@ nav button[aria-current] {border-color:#e76a4c;color:var(--ink)}
 .dialogue blockquote {font-size:clamp(22px,2vw,29px)}
 .dialogue small {font-size:15px;margin-top:5px}
 .dialogue .line:nth-child(2) .speaker {color:#ffb098}
-.actor {position:absolute;bottom:-1px;left:-1px;height:174px;max-width:102%}
+.actor {position:absolute;bottom:-1px;left:-1px;height:174px;max-width:100%}
 .mixer {
   border:1px solid var(--line);
   border-left:none;
@@ -300,3 +300,49 @@ footer a {font-weight:650}
 .mixer .notes>div:first-child {padding:0}
 .mixer .notes p {font-size:14px}
 .mixer .notes h2 {margin-bottom:3px}
+
+.intro,.choices,#reel,.links {display:flex;align-items:center;flex-wrap:wrap}
+.intro {margin:28px 0 19px;gap:18px;justify-content:space-between}
+.intro h1 {font-size:clamp(36px,4.25vw,60px);margin:0}
+.choices,.links {gap:12px}
+#reel,#collection {
+  font:650 14px/1.2 system-ui,"Segoe UI",sans-serif;
+  border-radius:24px;
+  color:var(--ink);
+  cursor:pointer;
+  height:44px;
+}
+#collection {border:1px solid #b5b7af;background:var(--paper);padding:0 8px 0 13px}
+#reel {background:var(--mint);padding:0 18px;gap:8px;justify-content:center}
+#reel:hover {background:#8ce7d2}
+#reel svg {width:16px;height:16px;fill:currentColor}
+footer {border-top:0}
+@media(max-width:1040px) {
+  .intro h1 {font-size:clamp(35px,4vw,42px)}
+  .choices {gap:8px}
+  #reel,#collection {font-size:13px}
+  #reel {padding:0 13px}
+}
+@media(max-width:830px) {
+  .intro {margin:20px 0 12px;gap:14px}
+  .intro h1 {font-size:clamp(29px,6.6vw,42px)}
+  .choices {width:100%}
+  .choices:has(#reel:not([hidden]))>* {flex:1}
+  #reel,#collection {height:40px}
+  nav {display:grid;grid-template-columns:repeat(3,1fr);gap:4px 9px}
+  nav button {justify-content:center}
+}
+@media(max-width:560px) {
+  .intro h1 {font-size:clamp(22px,6.85vw,36px)}
+  #reel,#collection {font-size:12px}
+  #reel {gap:5px;padding:0 6px}
+  #collection {padding-inline:7px}
+  .mixer .notes {padding:14px 0 16px;gap:12px}
+  .mixer .notes p {line-height:1.48}
+  footer {font-size:13px;padding-top:15px}
+}
+@media(max-width:360px) {
+  #reel,#collection {font-size:11px}
+  #reel {padding:0 3px;gap:2px}
+  #sequence {font-size:12px}
+}

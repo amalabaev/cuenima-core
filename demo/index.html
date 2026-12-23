@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Hear Cuenima Core 0.2 direct five English voices in Qwen3-TTS. Compare six pairs, replay a word or listen to the whole reel.">
   <meta name="color-scheme" content="light">
   <title>Cuenima Core · Listening room</title>
   <link rel="stylesheet" href="style.css">
@@ -33,12 +34,21 @@
     </div>
   </header>
   <main class="wrap">
-    <h1 id="title">One line, six readings.</h1>
-    <noscript>Enable JavaScript or <a href="audio/">open the recordings</a>. Activez JavaScript ou <a href="audio/" lang="fr">ouvrez les extraits</a>.</noscript>
+    <div class="intro">
+      <h1 id="title">Same words, different delivery.</h1>
+      <div class="choices">
+        <select id="collection" aria-label="Audio language">
+          <option id="english" value="en">English voices</option>
+          <option id="french" value="fr">French voices</option>
+        </select>
+        <button type="button" id="reel"></button>
+      </div>
+    </div>
+    <noscript><a href="https://amalabaev.github.io/cuenima-core/cuenima-core-0.2-english.wav">Listen to the English reel · Écouter le montage anglais</a></noscript>
     <nav id="chapters"></nav>
     <section class="deck" aria-labelledby="title">
       <div class="card">
-        <div id="script"></div>
+        <div id="script" aria-live="polite" aria-atomic="true"></div>
         <svg aria-hidden="true" class="actor" viewBox="0 0 480 180" preserveAspectRatio="xMinYMax meet">
           <path d="M-8 180V-8Q128-14 253 180" fill="#2a4056"/>
           <path d="M-10 30Q93-22 203 180H-8Z" fill="#365671"/>
@@ -81,7 +91,11 @@
     </section>
   </main>
   <footer class="wrap">
-    <span><span id="offline"></span> · <a href="README.md#credits-and-reuse">Crédits / Credits</a></span>
+    <span><span id="offline"></span> · <a id="credits" href="README.md">Credits &amp; method</a></span>
+    <div class="links">
+      <a id="wav" href="https://amalabaev.github.io/cuenima-core/cuenima-core-0.2-english.wav">Full English reel · WAV</a>
+      <a href="https://github.com/amalabaev/cuenima-core">GitHub ↗</a>
+    </div>
     <a id="studio" hidden></a>
   </footer>
 </body>

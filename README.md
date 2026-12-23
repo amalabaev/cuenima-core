@@ -7,11 +7,13 @@ Direct emotional transitions in Qwen3-TTS. Choose two acting directions and the 
 The package contains 26 directions, language-specific duration estimates and an optional causal word tracker. Planning, reading the vectors, running the demo and testing require only the Python standard library. Nothing downloads a model, starts a server or opens a microphone.
 
 <!-- checkout -->
-**New in the 0.2 preview** · [Audition an English line](#audition-several-deliveries) · [Keep the opening and retake the ending](#keep-the-opening-and-try-a-different-reaction) · [Read the listening results](VALIDATION.md)
+**[▶ Hear Core 0.2 in English](https://amalabaev.github.io/cuenima-core/)** · [44-second WAV](https://amalabaev.github.io/cuenima-core/cuenima-core-0.2-english.wav) · [French examples](https://amalabaev.github.io/cuenima-core/#word) · [Recordings and settings](demo/README.md)
 
-**[Compare real outputs](demo/README.md)** · [Qwen Base](demo/audio/pivot-a.wav) · [Core on “Cache”](demo/audio/pivot-b.wav) · [Derive controls](research/README.md) · [Licensing](LICENSING.md)
+“Bold haircut. **Wait**, you did it yourself?” Start with [Ben](https://amalabaev.github.io/cuenima-core/#haircut) and play A then B. Hear the same voice go from dry irony to embarrassment. Skip to [Maya](https://amalabaev.github.io/cuenima-core/#wifi) for two endings with an identical opening.
 
-Open `demo/index.html` locally for the bilingual player. The first two pairs came directly from this package on a real Qwen model. The six additional Studio examples include three with an acting guide. This standalone package intervenes during inference and leaves the Qwen checkpoint unchanged.
+The six handpicked pairs feature five synthetic voices. The first three compare Qwen Base with Core, the next two compare a first directed take with automatic selection, and the last changes the intensity of the reaction. Open `demo/index.html` from a checkout for offline playback.
+
+**New in the 0.2 preview** · [Audition an English line](#audition-several-deliveries) · [Retake the ending](#keep-the-opening-and-try-a-different-reaction) · [Listening results](VALIDATION.md) · [Derive controls](research/README.md) · [Licensing](LICENSING.md)
 <!-- /checkout -->
 
 ## Try it offline
@@ -47,7 +49,7 @@ print(sorted(ENGLISH_DIRECTIONS))
 
 Use `language="en"` and an English reference with its transcript. French remains the default. The CLI accepts `--language en` or `--language fr`. The Python API also accepts `English` and `French`. Other language values raise an error.
 
-All 26 English aliases map to the same stable vector keys. The new English estimate considers syllables, contractions, reduced words, numbers and punctuation. A cue on “can” skips “can’t”. The cue identifies a target, with approximate timing. English now uses directions estimated on English speech prefixes and English VoiceDesign prompts. The neutral key adds nothing. The other 25 controls include dedicated contrasts for dry irony and embarrassment. The attention tracker still uses the original calibration. The bundled audio demo is in French.
+All 26 English aliases map to the same stable vector keys. The new English estimate considers syllables, contractions, reduced words, numbers and punctuation. A cue on “can” skips “can’t”. The cue identifies a target, with approximate timing. English now uses directions estimated on English speech prefixes and English VoiceDesign prompts. The neutral key adds nothing. The other 25 controls include dedicated contrasts for dry irony and embarrassment. The attention tracker still uses the original calibration.
 
 `to_studio()` includes the `language` field for English. Use Core 0.2 or later for round trips. Older readers can ignore it and select French.
 

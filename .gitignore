@@ -60,3 +60,16 @@ build/
 !/demo/audio/pivot-b.wav
 !/demo/audio/smile-a.wav
 !/demo/audio/smile-b.wav
+# Hand-selected English listening examples
+!/demo/audio/en/haircut-a.wav
+!/demo/audio/en/haircut-b.wav
+!/demo/audio/en/hardly-a.wav
+!/demo/audio/en/hardly-b.wav
+!/demo/audio/en/parking-a.wav
+!/demo/audio/en/parking-b.wav
+!/demo/audio/en/plan-a.wav
+!/demo/audio/en/plan-b.wav
+!/demo/audio/en/ringtone-a.wav
+!/demo/audio/en/ringtone-b.wav
+!/demo/audio/en/wifi-a.wav
+!/demo/audio/en/wifi-b.wav
