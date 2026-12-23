@@ -1,0 +1,59 @@
+1
+00:00:00,000 --> 00:00:02,440
+Ben · Qwen Base
+Bold haircut. Wait, you did it yourself?
+
+2
+00:00:02,790 --> 00:00:06,670
+Ben · Core 0.2
+Bold haircut. Wait, you did it yourself?
+
+3
+00:00:07,470 --> 00:00:10,430
+June · Qwen Base
+Nice parking. Wait, is that your car?
+
+4
+00:00:10,780 --> 00:00:14,460
+June · Core 0.2
+Nice parking. Wait, is that your car?
+
+5
+00:00:15,260 --> 00:00:18,220
+Leo · Qwen Base
+Love the ringtone. Oh, that's your band?
+
+6
+00:00:18,570 --> 00:00:22,650
+Leo · Core 0.2
+Love the ringtone. Oh, that's your band?
+
+7
+00:00:23,450 --> 00:00:26,880
+Ada · First take
+Genius. Wait, that was your plan?
+
+8
+00:00:27,230 --> 00:00:30,620
+Ada · Selected take
+Genius. Wait, that was your plan?
+
+9
+00:00:31,420 --> 00:00:32,610
+Maya · First take
+I can hardly wait.
+
+10
+00:00:32,960 --> 00:00:34,710
+Maya · Selected take
+I can hardly wait.
+
+11
+00:00:35,510 --> 00:00:39,030
+Maya · Reaction 32
+I just love hotel Wi-Fi. Oh, you heard that?
+
+12
+00:00:39,380 --> 00:00:44,420
+Maya · Reaction 96
+I just love hotel Wi-Fi. Oh, you heard that?

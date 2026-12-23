@@ -1,0 +1,20 @@
+Cuenima Core 0.2 listening room
+Cuenima contributors — Cuenima Core listening demo
+https://github.com/amalabaev/cuenima-core/blob/main/demo/README.md
+
+The recordings, original lines, captions, waveforms and original character
+art are licensed under CC BY 4.0. Credit the project and link the source
+and license. Indicate any changes.
+https://creativecommons.org/licenses/by/4.0/
+
+All voices are fictional. The English voices were designed locally using
+Qwen3-TTS VoiceDesign. The French voice was designed using VoxCPM2 by
+OpenBMB. Qwen3-TTS 12Hz 1.7B Base generated the speech. The English clips
+use constant gain and some quiet lead-ins have been shortened. The English
+reel concatenates the clips with gaps. French Studio examples include
+synthetic guides and level adjustments as listed in the recording notes.
+
+Player code and styles are licensed under Apache 2.0. See LICENSE and NOTICE.
+Source and complete credits
+https://github.com/amalabaev/cuenima-core
+https://github.com/amalabaev/cuenima-core/blob/main/LICENSING.md
