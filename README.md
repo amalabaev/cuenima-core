@@ -1,6 +1,6 @@
 # Cuenima Core
 
-[Français](README.fr.md) · `cuenima-core` · Version `0.2.0.dev4` · Python 3.11+
+[Français](README.fr.md) · [PyPI](https://pypi.org/project/cuenima-core/) · Version `0.2.0.dev5` · Python 3.11+
 
 Direct emotional transitions in Qwen3-TTS. Choose two acting directions and the exact word where the delivery should change. French is the default. English support is experimental. Inspect the resulting curve on a CPU or apply it to one generation on an existing Qwen3-TTS 12Hz 1.7B Base model.
 
@@ -16,7 +16,17 @@ The six handpicked pairs feature five synthetic voices. The first three compare 
 **New in the 0.2 preview** · [Audition an English line](#audition-several-deliveries) · [Retake the ending](#keep-the-opening-and-try-a-different-reaction) · [Listening results](VALIDATION.md) · [Derive controls](research/README.md) · [Licensing](LICENSING.md)
 <!-- /checkout -->
 
-## Try it offline
+## Install from PyPI
+
+```sh
+python -m pip install "cuenima-core==0.2.0.dev5"
+python -m cuenima_core --pivot Cache
+python -m cuenima_core --language en --pivot Hide
+```
+
+These commands print the timing and direction curves. For audition and retake features, install `"cuenima-core[audio]==0.2.0.dev5"` in your Qwen environment to include NumPy. Speech generation requires a separately installed model and runtime. The package includes the controls. The [examples](examples/) and the [listening room](https://amalabaev.github.io/cuenima-core/) are available separately.
+
+## Try it offline from a source checkout
 
 From this directory, use the following commands. On Windows, `py -3.11` can replace `python`.
 

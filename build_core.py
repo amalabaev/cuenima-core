@@ -38,12 +38,18 @@ def _packaged_doc(path):
 
 
 def _metadata():
+    optional = PROJECT["optional-dependencies"]
+    if PROJECT["dependencies"] or optional != {"audio": ["numpy>=1.26.4"]}:
+        raise ValueError("Review changes to runtime requirements before packaging")
     return (
         f"Metadata-Version: 2.4\nName: {PROJECT['name']}\nVersion: {PROJECT['version']}\n"
         f"Summary: {PROJECT['description']}\nRequires-Python: {PROJECT['requires-python']}\n"
         f"Author: {PROJECT['authors'][0]['name']}\n"
         f"License-Expression: {PROJECT['license']}\n"
         + "".join(f"License-File: {path}\n" for path in LEGAL)
+        + "".join(f"Project-URL: {name}, {url}\n" for name, url in PROJECT["urls"].items())
+        + "Provides-Extra: audio\n"
+        + f"Requires-Dist: {optional['audio'][0]}; extra == \"audio\"\n"
         + "Description-Content-Type: text/markdown\n\n"
         + _packaged_doc(PROJECT["readme"])
     ).encode("utf8")
@@ -56,6 +62,7 @@ def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
 
         def write(name, data):
             info = ZipInfo(name)
+            info.create_system = 3  # Preserve the same POSIX file mode on Windows and Linux.
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data, compress_type=ZIP_DEFLATED)
             digest = urlsafe_b64encode(sha256(data).digest()).decode().rstrip("=")
@@ -81,7 +88,8 @@ def build_sdist(sdist_directory, config_settings=None):
         GzipFile(filename="", fileobj=stream, mode="wb", mtime=0) as gzip,
         tarfile.open(fileobj=gzip, mode="w", format=tarfile.PAX_FORMAT) as archive,
     ):
-        for path in (*FILES, *(p for p in LEGAL if p not in FILES), "README.md", "README.fr.md", "pyproject.toml", "build_core.py",
+        for path in (*FILES, *(p for p in LEGAL if p not in FILES), "README.md", "README.fr.md", PROJECT["readme"],
+                     "pyproject.toml", "build_core.py",
                      "VALIDATION.md", "examples/qwen_local.py", "examples/compare.py", "tests/test_core.py",
                      "tests/test_compare.py", "tests/test_licenses.py", "tests/test_english.py", "tests/test_banks.py",
                      "tests/test_timing_en.py", "tests/test_prosody.py", "tests/test_audition.py",

@@ -5,10 +5,15 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+import re
 import tarfile
+import tomllib
 import zipfile
 
+from cuenima_core import __version__
+
 ROOT = Path(__file__).resolve().parents[1]
+PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text("utf8"))["project"]
 LEGAL = {"LICENSE", "NOTICE", "LICENSES/CC-BY-SA-4.0.txt", "cuenima_core/NOTICE.md"}
 
 
@@ -24,9 +29,31 @@ class LicenseTests(TestCase):
         meta = BytesParser().parsebytes(data)
         self.assertEqual(meta["Metadata-Version"], "2.4")
         self.assertEqual(meta["Name"], "cuenima-core")
+        self.assertEqual(meta["Version"], __version__)
+        self.assertEqual(meta["Requires-Python"], ">=3.11")
+        self.assertEqual(meta["Description-Content-Type"], "text/markdown")
+        self.assertEqual(meta.get_all("Provides-Extra"), ["audio"])
+        self.assertEqual(meta.get_all("Requires-Dist"), ['numpy>=1.26.4; extra == "audio"'])
         self.assertEqual(meta["License-Expression"], "Apache-2.0 AND CC-BY-SA-4.0")
         self.assertCountEqual(meta.get_all("License-File"), LEGAL)
         self.assertNotIn(b"](demo/", data)
+        urls = dict(item.split(", ", 1) for item in meta.get_all("Project-URL"))
+        self.assertEqual(urls, PROJECT["urls"])
+        self.assertEqual(urls["Homepage"], "https://github.com/amalabaev/cuenima-core")
+        self.assertEqual(urls["Demo"], "https://amalabaev.github.io/cuenima-core/")
+        description = data.split(b"\n\n", 1)[1].decode("utf8")
+        self.assertEqual(description, (ROOT / PROJECT["readme"]).read_text("utf8"))
+        self.assertIn(urls["Demo"], description)
+        for link in re.findall(r"\]\(([^)]+)\)", description):
+            self.assertTrue(link.startswith("https://"), link)
+
+    def test_installer_examples_match_release(self):
+        self.assertEqual(PROJECT["version"], __version__)
+        for path in ("README.md", "README.fr.md", PROJECT["readme"]):
+            doc = (ROOT / path).read_text("utf8")
+            self.assertIn(f'python -m pip install "cuenima-core=={__version__}"', doc)
+            self.assertIn(f'cuenima-core[audio]=={__version__}', doc)
+            self.assertIn("python -m cuenima_core --language en --pivot Hide", doc)
 
     def test_wheel_licenses_and_scope(self):
         with TemporaryDirectory() as scratch:
@@ -55,7 +82,9 @@ class LicenseTests(TestCase):
                 self.assertEqual(len(names), len(set(names)))
                 for test in ("prosody", "audition", "listening", "retake"):
                     self.assertIn(build.STEM + f"/tests/test_{test}.py", names)
-                self.metadata(src.extractfile(build.STEM + "/PKG-INFO").read())
+                self.assertIn(build.STEM + "/" + PROJECT["readme"], names)
+                source_meta = src.extractfile(build.STEM + "/PKG-INFO").read()
+                self.metadata(source_meta)
                 for name in LEGAL:
                     self.assertEqual(src.extractfile(build.STEM + "/" + name).read(), (ROOT / name).read_bytes())
                 for item in src:
@@ -64,6 +93,9 @@ class LicenseTests(TestCase):
                     self.assertTrue(dest.is_relative_to((out / build.STEM).resolve()))
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     dest.write_bytes(src.extractfile(item).read())
-            first = (out / build.build_wheel(out)).read_bytes()
+            wheel = out / build.build_wheel(out)
+            with zipfile.ZipFile(wheel) as whl:
+                self.assertEqual(whl.read(build.INFO + "/METADATA"), source_meta)
+            first = wheel.read_bytes()
             second = backend(out / build.STEM)
             self.assertEqual(first, (out / second.build_wheel(out)).read_bytes())

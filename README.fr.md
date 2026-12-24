@@ -1,6 +1,6 @@
 # Cuenima Core
 
-[English](README.md) · `cuenima-core` · Version `0.2.0.dev4` · Python 3.11 ou supérieur
+[English](README.md) · [PyPI](https://pypi.org/project/cuenima-core/) · Version `0.2.0.dev5` · Python 3.11 ou supérieur
 
 Choisissez deux intentions de jeu et le mot où la voix doit basculer. Examinez la courbe sur le processeur ou appliquez-la à une génération locale de Qwen3-TTS 12Hz 1.7B Base.
 
@@ -16,7 +16,17 @@ Les six paires ont été choisies à l’oreille parmi des essais sur cinq voix 
 **Nouveautés de la préversion 0.2** · [Comparer les interprétations](#écouter-plusieurs-interprétations) · [Rejouer la fin](#garder-lentrée-et-rejouer-la-réaction) · [Résultats d’écoute](VALIDATION.md) · [Calcul des vecteurs](research/README.md) · [Licences](LICENSING.md)
 <!-- /checkout -->
 
-## Essai hors connexion
+## Installation depuis PyPI
+
+```sh
+python -m pip install "cuenima-core==0.2.0.dev5"
+python -m cuenima_core --pivot Cache
+python -m cuenima_core --language en --pivot Hide
+```
+
+Ces commandes affichent les repères temporels et les courbes de jeu. Pour comparer les prises et rejouer une fin de phrase, installez `"cuenima-core[audio]==0.2.0.dev5"` dans votre environnement Qwen pour inclure NumPy. La synthèse vocale nécessite un moteur et un modèle installés séparément. Les [exemples](examples/) et les [démos audio](https://amalabaev.github.io/cuenima-core/?lang=fr) sont également accessibles en ligne.
+
+## Essai hors connexion depuis le code source
 
 À partir de ce dossier, lancez les commandes suivantes. Sous Windows, `py -3.11` peut remplacer `python`.
 

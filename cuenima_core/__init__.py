@@ -12,4 +12,4 @@ from ._audition import Audition, Reading, Review, Take, audition, rank_takes, re
 __all__ = ["ENGLISH_DIRECTIONS", "FRAME_RATE", "FRAMES", "LAYERS", "PALETTE", "Plan", "Trace", "review_gaps", "retime_pause", "steer",
            "Audition", "Reading", "Review", "Take", "audition", "generate", "rank_takes", "readings",
            "Retake", "RetakeError", "retake"]
-__version__ = "0.2.0.dev4"
+__version__ = "0.2.0.dev5"

@@ -5,11 +5,21 @@ backend-path = ["."]
 
 [project]
 name = "cuenima-core"
-version = "0.2.0.dev4"
+version = "0.2.0.dev5"
 description = "French and English acting plans and temporary decoder steering for Qwen3-TTS Base 1.7B"
 requires-python = ">=3.11"
-readme = "README.md"
+readme = "README.pypi.md"
 dependencies = []
 license = "Apache-2.0 AND CC-BY-SA-4.0"
 license-files = ["LICENSE", "NOTICE", "LICENSES/CC-BY-SA-4.0.txt", "cuenima_core/NOTICE.md"]
 authors = [{ name = "Cuenima contributors" }]
+
+[project.optional-dependencies]
+audio = ["numpy>=1.26.4"]
+
+[project.urls]
+Homepage = "https://github.com/amalabaev/cuenima-core"
+Documentation = "https://github.com/amalabaev/cuenima-core/blob/main/README.md"
+Demo = "https://amalabaev.github.io/cuenima-core/"
+Issues = "https://github.com/amalabaev/cuenima-core/issues"
+Changelog = "https://github.com/amalabaev/cuenima-core/blob/main/CHANGELOG.md"

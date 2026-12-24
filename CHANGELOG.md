@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.0.dev5 · 2026-12-24 · Packaging preview
+
+- Add install instructions, links to the listening room and a dedicated PyPI description.
+- Offer an optional `audio` extra for NumPy. Planning and the command-line preview still use the standard library.
+- Verify the installed metadata and the wheel rebuilt from the source distribution. The speech controls and engine are unchanged from dev4.
+
 ## 0.2.0.dev4 · 2026-12-22 · Pre-release
 
 This is the first public preview of English voice direction. French remains the default. The preview includes the earlier development changes below. See the [examples](README.md#audition-several-deliveries) and [listening results and limitations](VALIDATION.md).
