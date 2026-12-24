@@ -7,6 +7,8 @@ Choisissez deux intentions de jeu et le mot où la voix doit basculer. Examinez 
 Le paquet fournit 26 nuances, un estimateur de durée par langue (français et anglais expérimental) et un suivi facultatif du mot pendant le décodage. La bibliothèque standard de Python suffit pour la démonstration, les vecteurs et les tests. Le composant ne télécharge aucun modèle et n’ouvre ni serveur ni microphone.
 
 <!-- checkout -->
+**[Faire le test d’écoute à l’aveugle](https://cuenima-casting.amalabaev.chatgpt.site/?lang=fr)** · À quel moment la blague tourne-t-elle au malaise ? Comparez deux prises pour chacune des trois répliques en anglais, avec traduction française à l’écran. Aucun compte requis. L’envoi des votes et du commentaire est facultatif.
+
 **[▶ Écouter Core 0.2 en anglais](https://amalabaev.github.io/cuenima-core/?lang=fr#haircut)** · [Montage WAV de 44 s](https://amalabaev.github.io/cuenima-core/cuenima-core-0.2-english.wav) · [Exemples en français](https://amalabaev.github.io/cuenima-core/#fr) · [Prises et réglages](demo/README.md)
 
 « Sacrée coupe. **Attends**, c’est toi qui as fait ça ? » Écoutez [Ben](https://amalabaev.github.io/cuenima-core/?lang=fr#haircut) enchaîner l’ironie et la gêne avec le bouton **Écouter A puis B**. Passez à [Maya](https://amalabaev.github.io/cuenima-core/?lang=fr#wifi) pour entendre deux réactions différentes après un début identique.

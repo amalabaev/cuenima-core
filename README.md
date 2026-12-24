@@ -7,6 +7,8 @@ Direct emotional transitions in Qwen3-TTS. Choose two acting directions and the 
 The package contains 26 directions, language-specific duration estimates and an optional causal word tracker. Planning, reading the vectors, running the demo and testing require only the Python standard library. Nothing downloads a model, starts a server or opens a microphone.
 
 <!-- checkout -->
+**[Take the blind listening test](https://cuenima-casting.amalabaev.chatgpt.site/?lang=en)** · Can you hear the joke turn awkward? Compare three pairs of English takes, then find out which ones used Core. No sign-in required. Sending your picks and comments is optional.
+
 **[▶ Hear Core 0.2 in English](https://amalabaev.github.io/cuenima-core/)** · [44-second WAV](https://amalabaev.github.io/cuenima-core/cuenima-core-0.2-english.wav) · [French examples](https://amalabaev.github.io/cuenima-core/#word) · [Recordings and settings](demo/README.md)
 
 “Bold haircut. **Wait**, you did it yourself?” Start with [Ben](https://amalabaev.github.io/cuenima-core/#haircut) and play A then B. Hear the same voice go from dry irony to embarrassment. Skip to [Maya](https://amalabaev.github.io/cuenima-core/#wifi) for two endings with an identical opening.
