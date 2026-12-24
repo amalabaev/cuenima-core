@@ -6,6 +6,11 @@ on:
         description: Exact package version to publish
         required: true
         type: string
+      publish:
+        description: Publish the verified distributions to PyPI
+        type: boolean
+        required: true
+        default: false
 
 permissions: {}
 
@@ -52,6 +57,7 @@ jobs:
           retention-days: 3
           compression-level: 0
   publish:
+    if: inputs.publish
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
